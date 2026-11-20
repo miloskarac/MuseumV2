@@ -478,6 +478,58 @@ Boundary: No Phase 7.8, map/travel work, new content progression, dependency, us
 
 Supersedes: Manual cash collection retained by the earlier 7.7B/C notes; Walchia's missing living-plant comparison in 7.7D. The existing procedural fossil remains stylized.
 
+### 2026-11-19 — Phase 7.8.1A inactive terrain foundation
+
+Decision: Add a pure, explicit per-column terrain model bound to an immutable, revisioned site contract. Excavation damages only the globally active layer, removes at most one block per action and discards excess damage. Preserve uneven historical depths. Provide geometry/depth queries without changing movement or the camera.
+
+Reason: Miloš's explicit Phase 7.8.1A specification, after committing the schema-26 baseline as `abb88d683a178fc397055c70627c869c1c0eedc2`.
+
+Impacts: The initial material schedule for later activation is soft soil 1.00 (layers 1–2), hard soil 1.30 (3–4), rocky soil 1.70 (5–6), solid rock 2.20 (7–8), multiplied by explicitly supplied base durability. Deeper layers require explicit configuration; there is no eight-layer limit or repeated schedule. Digging power is independent of swing timing. Existing two-hit behavior is represented by test-only legacy contracts.
+
+Boundary: The module remains inactive. Schema 26, the writer, `JourneyState.dig`, current sites, fossils, rewards, player/helpers, upgrades, completion and camera remain unchanged. Persistence and gameplay integration require a subsequent authorized task. See [terrain foundation](phase7/7.8.1a-terrain-foundation.md).
+
+Supersedes: Earlier candidate material coefficients only for this future terrain contract; historical research and existing gameplay remain intact. Base durability and material choices beyond layer eight remain unspecified.
+
+### 2026-11-19 — Phase 7.8.1B inactive schema-27 foundation
+
+Decision: Add native schema-27 validation and a pure schema-26 conversion using the explicit terrain foundation. Keep the live application and storage on schema 26. Bind terrain/content revisions and soil reward identities to frozen historical Site 1/2 geometry, preserving economy, finds, custody, helper work, upgrades and progression without new entitlements.
+
+Reason: Miloš's explicit Phase 7.8.1B request, preserving the uncommitted Phase 7.8.1A foundation.
+
+Impacts: Schema version selects a serialized format, not a gameplay catalog. Schema 27 explicitly references the frozen Room 1 gameplay contract (revision 1), including all four exhibits and existing progression. Historical readers and live selectors remain unchanged; the selector audit records the required Phase 7.8.1C adapters before activation.
+
+Boundary: No loader activation, browser writes, gameplay changes or future depth/material activation. Numerical or helper conversions that cannot preserve the required invariants must return an explicit diagnostic rather than round away soil or discard private work. See [schema-27 foundation](phase7/7.8.1b-schema27-foundation.md).
+
+### 2026-11-19 — Phase 7.8.1C.0 inactive migration recovery safeguards
+
+Decision: Preserve the exact raw schema-26 snapshot before migration or historical normalization. Offer explicit stale-task recovery only when a single first player half-hit within the same layer is consistent with fully validated predecessor and current states. Retire only that task after a decision bound to the raw snapshot, slot and task identity; never credit private work or alter settled excavation/rewards.
+
+Reason: Miloš's explicit Phase 7.8.1C.0 request following the migration readiness review.
+
+Impacts: Add structured preparation/recovery outcomes and read-only storage capture/replacement proposals with separate production/QA original archives. Existing archives cannot be overwritten and changed source data invalidates approval. Epsilon conflicts, broader task history, corrupt records and unrelated normalization remain blocked. See [migration safety and recovery](phase7/7.8.1c0-migration-safety.md).
+
+Boundary: Schema 27 remains inactive. No browser writes, live loader/routing changes or persistent executor are added. UI, locked archive-first replacement and the remaining gameplay adapters require subsequent activation work. Preserve all existing 1A/1B changes.
+
+### 2026-11-20 — Phase 7.8.1C.1 inactive gameplay/content adapters
+
+Decision: Resolve schema-27 Room 1 gameplay through its explicit existing contract reference and a frozen snapshot of current schema-26 content. Provide read-only queries for sites, fossils, inventory/storage, purchases/access, visitors, helpers/upgrades, progression and layout selection. Reject unknown identifiers/revisions and future save schemas without historical fallback.
+
+Reason: Miloš's explicit Phase 7.8.1C.1 request, preserving all earlier terrain/migration/recovery foundation work.
+
+Impacts: Four exhibits remain Dimetrodon, Trilobite, Eryops and Walchia, at their current sites with unchanged footprints, burial, stands, prices and rules. Tests compare adapters to current schema-26 behavior and historical fixtures. See [implementation and classified selector audit](phase7/7.8.1c1-gameplay-contract-adapters.md).
+
+Boundary: No schema-27 activation, live loader/factory changes, gameplay mutations, player-save writes, camera/audio work or Phase 7.8.4 content. Historical readers remain immutable. Authoritative commands, recovery persistence and application/presentation integration remain future activation work.
+
+### 2026-11-20 — Phase 7.8.1C.2A inactive player excavation adapter
+
+Decision: Add schema-27 automatic player swings with fixed site/column/layer/expected-progress targeting. Revalidate the original target at contact through `applyTerrainDamage`; reject stale strikes without redirecting. Preserve current stationary-input gating, swing cadence/upgrades, reach and compatibility footing, with fixed one-power damage and no spill.
+
+Reason: Miloš's explicit Phase 7.8.1C.2A request.
+
+Impacts: Return terrain-only proposals and exact removal identities for later transactions. Bind transient targets to caller-managed session identity across reset/restore. Keep support-height queries independent of the global digging layer. See [implementation and verification](phase7/7.8.1c2a-player-excavation.md).
+
+Boundary: Schema 27 stays inactive. No live digging/movement, persistence, reward, fossil, helper, cleanup, depth, camera or audio changes. Completed terrain proposals require future atomic economy/custody integration before save publication; no C.2B work is performed.
+
 Add new entries below in this format:
 
 ```text
