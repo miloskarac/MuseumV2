@@ -530,6 +530,56 @@ Impacts: Return terrain-only proposals and exact removal identities for later tr
 
 Boundary: Schema 27 stays inactive. No live digging/movement, persistence, reward, fossil, helper, cleanup, depth, camera or audio changes. Completed terrain proposals require future atomic economy/custody integration before save publication; no C.2B work is performed.
 
+### 2026-11-20 — Phase 7.8.1C.2B inactive geometry and movement foundation
+
+Decision: Share resolved terrain geometry between inactive player digging, character support and future presentation. Keep physical completed-layer elevation distinct from the existing two-hit cosmetic dent. Derive floors and depth from explicit terrain contracts, including depths beyond eight, while preserving current Room 1 navigation and settling rules.
+
+Reason: Miloš's explicit Phase 7.8.1C.2B request following checkpoint `754b6a0c00e4f96d7e248defcaabc48c10d6307d`.
+
+Impacts: Pure snapshot queries expose layer/column elevations, neighbor height differences, overlapping-foot support, rim/ladder support and future camera inputs. Movement reuses existing horizontal navigation; global excavation-layer eligibility never gates walking on exposed lower surfaces. See [implementation and verification](phase7/7.8.1c2b-terrain-geometry-movement.md).
+
+Boundary: Schema 26 remains live. No loader/writer activation, live movement or Babylon scene changes, camera/audio work, site depth/material changes, fossil/economy/helper changes or new controls. Deep fixtures prove geometry capability only; no new live content is approved or activated.
+
+### 2026-11-20 — Phase 7.8.1C.3A inactive terrain/economy transactions
+
+Decision: Prepare one complete schema-27 candidate from an exact captured player contact, combining authoritative terrain damage with the existing frozen soil manifest's eligible reward claim and wallet change. Validate the whole candidate and publish effects only after the existing committer persists it; retries reuse the pending candidate.
+
+Reason: Miloš's explicit Phase 7.8.1C.3A request.
+
+Impacts: Pure transaction effects identify block/layer, before/after state, historical reward identity/outcome/accounting and newly exposed finds. Partial damage pays nothing; stale/replayed contacts cannot pay again. A hit that invalidates private helper work returns a C.3C dependency diagnostic without a candidate or helper mutation. See [implementation and verification](phase7/7.8.1c3a-terrain-transactions.md).
+
+Boundary: Schema 26 stays live. No manifest regeneration, new balancing/depth contracts, fossil/custody/helper commands, cleanup changes, live committer replacement, storage writes, application routing, camera or audio work. C.3B/C.3C and remaining workflow integration are required before activation.
+
+### 2026-11-21 — Phase 7.8.1C.3B inactive fossil exposure, cleaning and custody
+
+Decision: Resolve visibility, full exposure, cleaning readiness, collection eligibility and custody from explicit terrain plus frozen Room 1 content. Prepare brushing, collection and explicit historical delivery-settlement candidates; derive fossil effects from the same complete terrain/economy candidate and publish only after persistence succeeds.
+
+Reason: Miloš's explicit Phase 7.8.1C.3B request.
+
+Impacts: Preserve current multi-column/multi-depth burial, cleaning masks and threshold, stable fossil/part identities, source-site provenance, stored/delivered ownership and four-exhibit completion. Queries/loading do not emit rediscovery events. See [implementation and verification](phase7/7.8.1c3b-terrain-fossils.md).
+
+Boundary: Schema 26 remains live. No artwork, footprints, live cleaning, helper digging, progression, rewards, camera, audio or browser-storage changes. Helper claims/contention and application routing remain C.3C/C.3D dependencies. The separately approved future configuration (Dimetrodon-only Site 1 with two soft-soil layers; Eryops/Trilobite/Walchia Site 2 provisionally four layers) is not implemented or substituted for the historical contract.
+
+### 2026-11-21 — Phase 7.8.1C.3C inactive helper excavation and contention
+
+Decision: Use the shared native terrain authority and settlement candidate for helper completion. Give validated player strikes priority by atomically retiring only helper tasks made stale by the affected column or global layer change. Discard incomplete private work without terrain credit or refund, preserving ownership, assignment and unrelated work.
+
+Reason: Miloš's explicit Phase 7.8.1C.3C request, superseding the temporary player/helper conflict block in C.3A.
+
+Impacts: Pure helper commands and proposed simulation runtime preserve cadence/upgrades, exact task identities, delivery pickup/walking timing and original-site custody. Completion, rewards, fossil effects and delivery claims publish together only after persistence succeeds. Historical stale-task migration still requires explicit recovery approval. See [implementation and verification](phase7/7.8.1c3c-terrain-helpers.md).
+
+Boundary: Schema 26 remains live; schema 27 stays inactive. The frozen one-helper ownership contract is unchanged. No browser-storage writes, live helper changes, new balancing, cleanup, site-depth/content changes, camera or audio. Application serialization, travel composition, recovery UI and activation remain future work; C.3D is not started.
+
+### 2026-11-22 — Phase 7.8.1C.3D inactive layer-ordered cleanup and closure
+
+Decision: Automatic schema-27 cleanup selects and removes one block from the site's global active layer per transaction, with no whole-column shortcut or player reach gate. Preserve frozen recovery requirements, exact manifest rewards and recovery → cleanup → ladder exit → camp closure order.
+
+Reason: Miloš's explicit C.3D request and approved site-wide active-layer cleanup rule.
+
+Impacts: Add pure lifecycle commands and transient pacing/exit proposals. Preserve the 0.32-second interval per new block-layer removal unit; longer multilevel cleanup is possible. Final fossil collection retires only helper work made ineligible by the newly recovered site in the same validated candidate, without terrain credit/refund. See [implementation and verification](phase7/7.8.1c3d-terrain-site-completion.md).
+
+Boundary: Schema 26, historical readers/cleanup and the live application stay unchanged. No browser writes or activation. Room/location/closure candidates require future persistence-gated routing and scene integration. Any later timing retuning or new animation contract needs a separate decision.
+
 Add new entries below in this format:
 
 ```text

@@ -1,7 +1,7 @@
 // Inactive player contact adapter. Returns terrain proposals, never a complete
 // save: the future transaction must settle rewards/custody before publication.
-import { resolveTerrainRoom1 } from './terrain-room1-adapter.ts';
-import { resolveSavedTerrain } from '../persistence/terrain-save.ts';
+import { resolveRoom1TerrainGeometry } from './terrain-room1-adapter.ts';
+import { TERRAIN_SUPPORT_V1, finiteTerrainPoint } from './terrain-geometry.ts';
 import type { TerrainGameSave } from '../persistence/terrain-save.ts';
 import { activeTerrainLayer, exposedTerrainBlock, resolveTerrainColumn, applyTerrainDamage } from './terrain.ts';
 import type { TerrainBlockIdentity, ColumnTerrainState, TerrainDamageResult } from './terrain.ts';
@@ -9,56 +9,25 @@ import type { Point } from './navigation.ts';
 
 // Frozen current PC contract: cadence upgrade never increases contact power.
 export const PLAYER_DIG_V1 = Object.freeze({ seconds: 1, contact: 0.72, maxStep: 0.05,
-  damage: 1, horizontalReach: 0.65, verticalScale: 1.1, verticalEpsilon: 1e-6, radius: 0.3 });
+  damage: 1, horizontalReach: TERRAIN_SUPPORT_V1.horizontalReach, verticalScale: TERRAIN_SUPPORT_V1.verticalScale,
+  verticalEpsilon: TERRAIN_SUPPORT_V1.verticalEpsilon, radius: TERRAIN_SUPPORT_V1.radius });
 export type PlayerDigInput = { position: Point; moving: boolean; direction: Point; enabled: boolean };
 export type PlayerDigTarget = Readonly<{ session: string; block: TerrainBlockIdentity; expected: ColumnTerrainState }>;
 export type PlayerTerrainSwing = Readonly<{ target: PlayerDigTarget; elapsed: number; contacted: boolean }>;
 export type PlayerDigContact = { kind: 'applied'; target: PlayerDigTarget; before: ColumnTerrainState } & TerrainDamageResult
   | { kind: 'rejected'; reason: 'invalid-state' | 'inactive' | 'not-stationary' | 'invalid-target' | 'stale-session' | 'out-of-reach' | 'stale-or-locked' };
-const point = (p: Point) => !!p && Number.isFinite(p.x) && Number.isFinite(p.z);
 const stationary = (input: PlayerDigInput) => !!input && input.enabled === true && input.moving === false
-  && point(input.position) && point(input.direction) && input.direction.x === 0 && input.direction.z === 0;
+  && finiteTerrainPoint(input.position) && finiteTerrainPoint(input.direction) && input.direction.x === 0 && input.direction.z === 0;
 
 function context(value: unknown) {
-  const view = resolveTerrainRoom1(value);
-  if (!view) return null;
-  const save = value as TerrainGameSave, site = view.site(save.activeSiteId)!;
-  const terrain = resolveSavedTerrain(save, site.id)!;
-  // A visual/footing compatibility dent, not removed terrain. Clamp to one
-  // half-hit so epsilon can never promote partial damage to a completed layer.
-  const surface = (id: string) => {
-    const column = resolveTerrainColumn(terrain, id);
-    if (!column) return null;
-    if (column.completedLayers === terrain.contract.layers.length) return site.grid.floorY;
-    const dent = Math.min(1, Math.floor(column.damage + 1e-9)) * 0.1;
-    return site.grid.floorY * (column.completedLayers + dent) / site.grid.levels;
-  };
-  const ground = (position: Point): number | null => {
-    if (!point(position)) return null;
-    const { x, z, columns, rows, tileSize, floorY } = site.grid, back = z + rows * tileSize / 2;
-    if (Math.abs(position.x - x) >= columns * tileSize / 2 || position.z >= back || position.z <= z - rows * tileSize / 2) return 0;
-    const half = tileSize / 2 + PLAYER_DIG_V1.radius;
-    const soil = Math.max(floorY, ...site.cells.filter(c => Math.abs(c.x - position.x) < half
-      && Math.abs(c.z - position.z) < half).map(c => surface(c.id)!));
-    const ladder = Math.abs(position.x - site.interaction.x) < 0.6
-      ? floorY * Math.min(1, (back - position.z) / 0.75) : floorY;
-    return Math.max(soil, ladder);
-  };
-  const horizontal = (id: string, position: Point) => {
-    const cell = site.cells.find(c => c.id === id);
-    return !cell || !point(position) ? Infinity : Math.hypot(Math.max(0, Math.abs(position.x - cell.x) - site.grid.tileSize / 2),
-      Math.max(0, Math.abs(position.z - cell.z) - site.grid.tileSize / 2));
-  };
-  const reach = (id: string, position: Point, feetY = ground(position)) => {
-    const y = surface(id);
-    return y !== null && feetY !== null && Number.isFinite(feetY)
-      && horizontal(id, position) <= PLAYER_DIG_V1.horizontalReach
-      && Math.abs(y - feetY) <= -site.grid.floorY / site.grid.levels * PLAYER_DIG_V1.verticalScale + PLAYER_DIG_V1.verticalEpsilon;
-  };
+  const resolved = resolveRoom1TerrainGeometry(value);
+  if (!resolved) return null;
+  const { view, site, terrain, geometry } = resolved, save = value as TerrainGameSave;
   const active = save.room === 'excavation' && save.world.location.kind === 'site-pit' && save.world.location.siteId === site.id
     && view.siteAccess(site.id).owned && (!site.requires || save.closedSites.includes(site.requires))
     && !save.closedSites.includes(site.id) && !view.allRecovered(site.id);
-  return { view, site, terrain, surface, ground, horizontal, reach, active };
+  return { view, site, terrain, surface: geometry.surfaceHeight, ground: geometry.groundHeight,
+    horizontal: geometry.horizontalDistance, reach: geometry.withinReach, active };
 }
 
 // Movement/support queries deliberately have no active-layer or digging gate.

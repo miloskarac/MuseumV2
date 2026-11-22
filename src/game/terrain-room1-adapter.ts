@@ -9,6 +9,19 @@ import { ledgerTotals, recordTicketSale } from './ticket-ledger.ts';
 import { findBurial } from './burial.ts';
 import type { WorldLocation } from './world-map.ts';
 import type { Point } from './navigation.ts';
+import type { TerrainGameSave } from '../persistence/terrain-save.ts';
+import { createTerrainGeometry } from './terrain-geometry.ts';
+
+// One validated Room 1 geometry boundary for digging, support and later scenes.
+export function resolveRoom1TerrainGeometry(value: unknown) {
+  const view = resolveTerrainRoom1(value);
+  if (!view) return null;
+  const save = value as TerrainGameSave, site = view.site(save.activeSiteId)!;
+  const terrain = resolveSavedTerrain(save, site.id);
+  if (!terrain) return null;
+  const geometry = createTerrainGeometry(terrain, site, 'room1-two-hit-v1');
+  return geometry ? { view, site, terrain: geometry.terrain, geometry } : null;
+}
 
 export function resolveTerrainRoom1(value: unknown) {
   const checked = validateTerrainGame(value);
