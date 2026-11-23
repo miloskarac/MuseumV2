@@ -13,7 +13,28 @@ import type { TerrainGameSave } from '../persistence/terrain-save.ts';
 import { createTerrainGeometry } from './terrain-geometry.ts';
 
 // One validated Room 1 geometry boundary for digging, support and later scenes.
+const queryCache = new WeakMap<object, NonNullable<ReturnType<typeof buildTerrainRoom1>>>();
+const geometryCache = new WeakMap<object, ReturnType<typeof buildTerrainGeometry>>();
+
+// Explicit ownership boundary: only isolated, deeply frozen, validated copies
+// enter the cache. Arbitrary callers (including shallow-frozen inputs) still
+// receive strict validation. Command preparers retain their own full validation.
+export function createTerrainQuerySnapshot(value: unknown): TerrainGameSave | null {
+  const view = buildTerrainRoom1(value);
+  if (!view) return null;
+  const snapshot = freeze(structuredClone(value as TerrainGameSave));
+  queryCache.set(snapshot, view);
+  return snapshot;
+}
+export function resolveTerrainRoom1(value: unknown) {
+  return value && typeof value === 'object' && queryCache.has(value) ? queryCache.get(value)! : buildTerrainRoom1(value);
+}
 export function resolveRoom1TerrainGeometry(value: unknown) {
+  if (!value || typeof value !== 'object' || !queryCache.has(value)) return buildTerrainGeometry(value);
+  if (!geometryCache.has(value)) geometryCache.set(value, freeze(buildTerrainGeometry(value)));
+  return geometryCache.get(value)!;
+}
+function buildTerrainGeometry(value: unknown) {
   const view = resolveTerrainRoom1(value);
   if (!view) return null;
   const save = value as TerrainGameSave, site = view.site(save.activeSiteId)!;
@@ -23,7 +44,7 @@ export function resolveRoom1TerrainGeometry(value: unknown) {
   return geometry ? { view, site, terrain: geometry.terrain, geometry } : null;
 }
 
-export function resolveTerrainRoom1(value: unknown) {
+function buildTerrainRoom1(value: unknown) {
   const checked = validateTerrainGame(value);
   if (checked.valid === false) return null; // Also rejects future save versions.
   const save = freeze(checked.save), rules = resolveTerrainGameplay(save.gameplayContract);

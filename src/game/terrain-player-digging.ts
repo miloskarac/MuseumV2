@@ -65,9 +65,11 @@ function contact(c: NonNullable<ReturnType<typeof context>>, input: PlayerDigInp
 export function applyPlayerDigContact(value: unknown, input: PlayerDigInput, target: PlayerDigTarget, session: string): PlayerDigContact {
   const c = context(value); return c ? contact(c, input, target, session) : { kind: 'rejected', reason: 'invalid-state' };
 }
-export function stepPlayerTerrainDigging(value: unknown, input: PlayerDigInput, seconds: number,
-  swing: PlayerTerrainSwing | null, session: string): { swing: PlayerTerrainSwing | null; contact: PlayerDigContact | null } {
-  const c = context(value), idle = { swing: null, contact: null };
+// Wind-up/contact intent only. The coordinator submits the original target to
+// preparePlayerTerrainTransaction once, retaining this clock until persistence.
+export function stepPlayerTerrainDigIntent(value: unknown, input: PlayerDigInput, seconds: number,
+  swing: PlayerTerrainSwing | null, session: string): { swing: PlayerTerrainSwing | null; target: PlayerDigTarget | null } {
+  const c = context(value), idle = { swing: null, target: null };
   if (!c || !c.active || !stationary(input) || !session || !Number.isFinite(seconds) || seconds <= 0) return idle;
   if (swing && (!Number.isFinite(swing.elapsed) || swing.elapsed < 0 || swing.elapsed > PLAYER_DIG_V1.seconds
     || typeof swing.contacted !== 'boolean' || swing.contacted !== (swing.elapsed >= PLAYER_DIG_V1.contact)
@@ -78,8 +80,12 @@ export function stepPlayerTerrainDigging(value: unknown, input: PlayerDigInput, 
   const previous = continuing ? swing.elapsed : 0;
   const elapsed = Math.min(PLAYER_DIG_V1.seconds, previous + Math.min(seconds, PLAYER_DIG_V1.maxStep) * c.view.effects.shovel);
   const hit = previous < PLAYER_DIG_V1.contact && elapsed >= PLAYER_DIG_V1.contact;
-  const result = hit ? contact(c, input, target, session) : null;
-  // Stale contact cancels this swing. Only a later tick may select another block.
-  if (result?.kind === 'rejected') return { swing: null, contact: result };
-  return { swing: Object.freeze({ target, elapsed, contacted: elapsed >= PLAYER_DIG_V1.contact }), contact: result };
+  return { swing: Object.freeze({ target, elapsed, contacted: elapsed >= PLAYER_DIG_V1.contact }), target: hit ? target : null };
+}
+export function stepPlayerTerrainDigging(value: unknown, input: PlayerDigInput, seconds: number,
+  swing: PlayerTerrainSwing | null, session: string): { swing: PlayerTerrainSwing | null; contact: PlayerDigContact | null } {
+  const intent = stepPlayerTerrainDigIntent(value, input, seconds, swing, session);
+  const result = intent.target ? applyPlayerDigContact(value, input, intent.target, session) : null;
+  // Preserve the original API's rejection and cancellation semantics.
+  return { swing: result?.kind === 'rejected' ? null : intent.swing, contact: result };
 }

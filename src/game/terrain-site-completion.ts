@@ -107,10 +107,10 @@ export function stepTerrainSiteCompletion(value: unknown, position: Point, secon
   if (!enabled || !Number.isFinite(seconds) || seconds <= 0) return still;
   const c = resolveTerrainSiteCompletion(value);
   if (!c) return { ...still, pop: null, transaction: { kind: 'rejected', issues: [{ code: 'completion-context', path: '$', message: 'A valid native completion context is required.' }] } as TerrainCompletionResult };
-  const begin = prepareTerrainSiteCompletion(value, { kind: 'begin', siteId: c.site.id, session }, session);
-  if (begin.kind !== 'ready') return { ...still, pop: null, transaction: begin };
+  if (typeof session !== 'string' || !session.trim() || !['cleanup', 'exit'].includes(c.phase ?? '')) return { ...still, pop: null,
+    transaction: prepareTerrainSiteCompletion(value, { kind: 'begin', siteId: c.site.id, session }, session) };
   const dt = Math.min(seconds, 0.05);
-  if (begin.phase === 'cleanup') {
+  if (c.phase === 'cleanup') {
     const retained = pop?.session === session && sameTerrainSaveValue(pop.target, c.target)
       && Number.isFinite(pop.elapsed) && pop.elapsed >= 0 && pop.elapsed < ROOM1_COMPLETION_V1.cleanupSeconds ? pop.elapsed : 0;
     const elapsed = Math.min(ROOM1_COMPLETION_V1.cleanupSeconds, retained + dt);

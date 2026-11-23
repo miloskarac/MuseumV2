@@ -50,11 +50,13 @@ export function stepTerrainHelperSimulation(value: unknown, previous: TerrainHel
   if (!c?.helper || typeof session !== 'string' || !session.trim()) return { runtime: null, transaction: { kind: 'rejected',
     issues: [{ code: 'helper-context', path: 'helpers', message: 'A valid native helper snapshot and session are required.' }] } };
   const guard = { session, expected: c.helper };
+  const pause = () => c.helper!.phase === (c.helper!.task ? 'paused' : 'idle') ? unchanged
+    : prepareTerrainHelperCommand(value, { ...guard, kind: 'pause' }, session);
   let runtime = previous && previous.session === session && previous.siteId === c.site.id ? structuredClone(previous) : null;
   if (!enabled || !c.active || !Number.isFinite(seconds) || seconds <= 0) {
     if (!c.active) runtime = null;
     if (runtime) { runtime.pose.moving = false; runtime.pose.swing = null; }
-    return freeze({ runtime, transaction: prepareTerrainHelperCommand(value, { ...guard, kind: 'pause' }, session) });
+    return freeze({ runtime, transaction: pause() });
   }
   if (!runtime) runtime = { session, siteId: c.site.id, taskId: 0, deliveryKey: '', path: [], workPoint: null, pickupTime: 0,
     pose: { ...c.site.interaction, direction: { x: 0, z: -1 }, moving: false, swing: null } };
@@ -100,7 +102,7 @@ export function stepTerrainHelperSimulation(value: unknown, previous: TerrainHel
   }
   if (distance(runtime.pose, runtime.workPoint!) > 0.02) {
     if (!runtime.path.length) return finish(prepareTerrainHelperCommand(value, { ...guard, kind: 'cancel' }, session));
-    move(); return finish(prepareTerrainHelperCommand(value, { ...guard, kind: 'pause' }, session));
+    move(); return finish(pause());
   }
   const transaction = prepareTerrainHelperCommand(value, { ...guard, kind: 'work', position: runtime.pose, seconds }, session);
   if (transaction.kind === 'helper-prepared' && transaction.candidate.helpers.owned[0].task) {

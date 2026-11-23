@@ -580,6 +580,46 @@ Impacts: Add pure lifecycle commands and transient pacing/exit proposals. Preser
 
 Boundary: Schema 26, historical readers/cleanup and the live application stay unchanged. No browser writes or activation. Room/location/closure candidates require future persistence-gated routing and scene integration. Any later timing retuning or new animation contract needs a separate decision.
 
+### 2026-11-23 — Phase 7.8.1C.4B.1 inactive native museum commands
+
+Decision: Implement pure schema-27 stand purchases, one-coin contributions, explicit fossil placement, existing helper ownership and boots/shovel/helper-tools purchases using the frozen Room 1 gameplay contract. Preserve all current prices, prerequisites, receipts and progression; return complete validated candidates and proposed effects for later durable publication.
+
+Reason: Miloš's explicit C.4B.1 request and clarification that this prompt is authoritative because the approved C.4A plan was not saved as a repository document.
+
+Impacts: Transient session/expected-state guards reject stale or replayed commands, and existing committer tests prove identical-candidate retry with no early success publication. Historical readers, native validation and live mutation paths remain unchanged. See [implementation and verification](phase7/7.8.1c4b1-native-museum.md).
+
+Boundary: Schema 26 remains live and schema 27 inactive. No browser writes, loader/factory/routing changes, visitor/cash or travel commands, new upgrades/helpers, balance, site, fossil, camera or audio changes. Later approved sequence is C.4B.2 visitor/cash, C.4B.3 travel/restoration, C.4B.4 coordination/runtime, C.4C presentation/UI, C.4D archive-first migration/recovery, and C.4E isolated QA plus explicit production activation; none is implemented here.
+
+### 2026-11-23 — Phase 7.8.1C.4B.2 inactive native visitor accounting
+
+Decision: Add native schema-27 arrival, admission, departure, paid-session restoration and cashier collection candidates, plus a pure visitor simulation with explicit transient runtime. Preserve frozen Room 1 fares, separate waiting/admitted limits, timings, navigation, historical ledger buckets and cash-at-counter semantics.
+
+Reason: Miloš's explicit C.4B.2 request, with the detailed prompt authoritative when the earlier C.4A plan is unavailable.
+
+Impacts: Reuse pure ticket-ledger arithmetic and the unchanged native validator. Session/expected-state guards reject stale financial events; the simulation pauses behind pending persistence, and proposed payment/departure runtime publishes only after a successful identical-candidate commit. Explicit restoration retains unpaid identities and accounting while retiring paid tours. See [implementation and verification](phase7/7.8.1c4b2-native-visitors.md).
+
+Boundary: C.4B.1 is preserved. Schema 26 remains live; schema 27 remains inactive. No browser writes, historical reader or live route changes, new ticket tiers, travel commands, terrain/fossil/helper changes, camera or audio work. Complete travel/restoration composition remains C.4B.3; command coordination and runtime integration remain C.4B.4. Neither is started here.
+
+### 2026-11-23 — Phase 7.8.1C.4B.3 inactive native travel and restoration
+
+Decision: Add pure schema-27 site purchase, world travel, atomic first-visit terrain/manifest materialization and restoration candidates under the frozen Room 1 contracts. Compose helper departure and original-site custody settlement with the durable location transition.
+
+Reason: Miloš's explicit C.4B.3 request; preserve exact current progression and save safety while completing only this milestone.
+
+Impacts: Add native travel APIs and focused parity, restoration, replay and failed-save tests. A caller-owned session and monotonic command sequence prevent stale travel, including round trips to identical state. Recovery dependencies remain explicit. See [implementation and verification](phase7/7.8.1c4b3-native-travel.md).
+
+Boundary: Preserve C.4B.1/C.4B.2, schema-26 live routes, prices, depths, materials and fossil assignments. Schema 27 remains inactive. No browser writes, C.4B.4 coordinator, presentation integration, migration activation, commit or push.
+
+### 2026-11-23 — Phase 7.8.1C.4B.4 inactive native coordinator and runtime
+
+Decision: Add one schema-27-native command coordinator that retains the exact pending candidate, effects and runtime until confirmed persistence. Dispatch existing native preparers; schedule completion before player contact before helper work. Keep production startup and schema 26 unchanged.
+
+Reason: Miloš's explicit C.4B.4 request for the final inactive application-orchestration foundation before presentation and isolated QA integration.
+
+Impacts: Add typed dispatch, immutable runtime/query ownership, session/generation/sequence guards, persisted restoration, retry and lifecycle cancellation. Separate player contact intent while preserving its existing API. See [implementation and verification](phase7/7.8.1c4b4-native-coordinator.md).
+
+Boundary: No activation, browser writes, migration/reset executor, recovery UI, production lock lifecycle or scene integration. Writer ownership must protect the actual storage boundary; callback guards cannot undo an issued write. C.4C, C.4D and C.4E remain separate tasks. Preserve all C.4B.1–C.4B.3 work; no commit or push.
+
 Add new entries below in this format:
 
 ```text
