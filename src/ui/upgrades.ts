@@ -19,12 +19,15 @@ export function createUpgradeUi(root: HTMLElement, actions: { open(): void; buy(
   let last = '';
   return {
     update(save: UpgradePlaySave, active: boolean, blocked: boolean, otherActivity: boolean) {
-      button.hidden = save.room !== 'museum'; button.disabled = blocked || otherActivity; view.hidden = !active;
+      this.updateView(save.room, UPGRADES.map(o => upgradeStatus(save, o.id)), active, blocked, otherActivity);
+    },
+    updateView(room: string, statuses: readonly ReturnType<typeof upgradeStatus>[], active: boolean, blocked: boolean, otherActivity: boolean) {
+      button.hidden = room !== 'museum'; button.disabled = blocked || otherActivity; view.hidden = !active;
       if (!active) { last = ''; return; }
       dialog.querySelector('#activity-title')!.textContent = t.title;
       dialog.querySelector('#activity-hint')!.textContent = t.hint;
       dialog.querySelector('#activity-close')!.textContent = t.close;
-      const statuses = UPGRADES.map(o => upgradeStatus(save, o.id)), key = `${blocked}:${statuses.join(',')}`;
+      const key = `${blocked}:${statuses.join(',')}`;
       if (last === key) return; last = key;
       UPGRADES.forEach((o, i) => {
         const card = view.querySelector<HTMLElement>(`[data-upgrade-card="${o.id}"]`)!, status = statuses[i];

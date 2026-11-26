@@ -5,6 +5,9 @@ import type { HelperPlaySave } from '../game/helpers';
 import { siteOwned, travelBusy } from '../game/world-map';
 import { carriedFinds, storedFinds } from '../game/storage';
 import { storageText } from '../content/storage';
+export type HelperUiView = { room: string; status: ReturnType<typeof helperPurchaseStatus>; busy: boolean;
+  helper: null | { siteId: string | null; phase: string; task: null | { work: number; required: number } };
+  assignments: readonly { siteId: string | null; available: boolean }[]; working: boolean; carrying: boolean; stored: boolean };
 export function createHelperUi(root: HTMLElement, actions: { open(): void; buy(): void; assign(id: string | null): void }, preview = false) {
   const button = document.createElement('button'); button.id = 'open-helper'; button.className = 'bag-button';
   button.textContent = t.title; button.onclick = actions.open; root.querySelector('.masthead')!.append(button);
@@ -25,7 +28,14 @@ export function createHelperUi(root: HTMLElement, actions: { open(): void; buy()
   return {
     recovered(value: boolean) { recovered = value; },
     update(save: HelperPlaySave, active: boolean, blocked: boolean, otherActivity: boolean, moving: boolean) {
-      const helper = save.helpers.owned[0], status = helperPurchaseStatus(save), busy = travelBusy(save);
+      const helper = save.helpers.owned[0];
+      this.updateView({ room: save.room, helper: helper ?? null, status: helperPurchaseStatus(save), busy: travelBusy(save),
+        assignments: [{ siteId: null, available: !!helper?.siteId }, ...MAP_SITES.map(s => ({ siteId: s.id, available: siteOwned(save, s.id) && helper?.siteId !== s.id }))],
+        working: helperActive(save), carrying: 'custody' in save && carriedFinds(save).length > 0,
+        stored: 'custody' in save && storedFinds(save).length > 0 }, active, blocked, otherActivity, moving);
+    },
+    updateView(input: HelperUiView, active: boolean, blocked: boolean, otherActivity: boolean, moving: boolean) {
+      const { helper, status, busy } = input;
       button.disabled = blocked || otherActivity || busy; view.hidden = !active;
       if (active) {
         dialog.querySelector('#activity-title')!.textContent = t.title;
@@ -35,17 +45,17 @@ export function createHelperUi(root: HTMLElement, actions: { open(): void; buy()
         const buy = view.querySelector<HTMLButtonElement>('#hire-helper')!; buy.hidden = !!helper; buy.disabled = blocked || status !== 'ready';
         (view.querySelector('#helper-assignments') as HTMLElement).hidden = !helper;
         for (const b of view.querySelectorAll<HTMLButtonElement>('[data-helper-site]')) {
-          b.disabled = blocked || busy || !siteOwned(save, b.dataset.helperSite!) || helper?.siteId === b.dataset.helperSite;
+          b.disabled = blocked || busy || !input.assignments.some(a => a.siteId === b.dataset.helperSite && a.available);
           b.textContent = helper?.siteId === b.dataset.helperSite ? t.assigned : t.assign;
         }
-        view.querySelector<HTMLButtonElement>('#unassign-helper')!.disabled = blocked || busy || !helper?.siteId;
+        view.querySelector<HTMLButtonElement>('#unassign-helper')!.disabled = blocked || busy || !input.assignments.some(a => a.siteId === null && a.available);
       }
-      panel.hidden = !helper || save.room !== 'excavation';
+      panel.hidden = !helper || input.room !== 'excavation';
       if (!helper) return;
-      const working = !blocked && !otherActivity && helperActive(save), task = helper.task;
+      const working = !blocked && !otherActivity && input.working, task = helper.task;
       panel.querySelector('strong')!.textContent = !helper.siteId ? t.unassigned : !working ? t.paused : moving || task && helper.phase !== 'digging' ? t.walking : task ? t.digging : t.idle;
-      if (working && 'custody' in save && carriedFinds(save).length) panel.querySelector('strong')!.textContent = storageText.carrying;
-      else if (working && !task && 'custody' in save && storedFinds(save).length) panel.querySelector('strong')!.textContent = storageText.waiting;
+      if (working && input.carrying) panel.querySelector('strong')!.textContent = storageText.carrying;
+      else if (working && !task && input.stored) panel.querySelector('strong')!.textContent = storageText.waiting;
       const progress = panel.querySelector('progress')!; progress.hidden = !task; progress.value = task ? task.work / task.required : 0;
       panel.querySelector('span')!.textContent = task ? `${Math.round(task.work / task.required * 100)}%` : '';
     },

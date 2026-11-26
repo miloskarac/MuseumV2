@@ -3,6 +3,8 @@ import { atCashier, ticketPrice, visitorCapacity } from '../game/visitors';
 import { visitorCounts } from '../game/visitor-capacity';
 import type { VisitorSave } from '../game/visitors';
 import type { Point } from '../game/navigation';
+export type VisitorUiView = { room: string; price: number; waiting: number; admitted: number;
+  capacity: { waiting: number; admitted: number }; serving: boolean; pending: number };
 export function createVisitorUi(root: HTMLElement) {
   const stage = root.querySelector<HTMLElement>('.stage')!;
   const panel = document.createElement('section'); panel.className = 'cashier-panel'; panel.id = 'cashier-panel';
@@ -12,18 +14,22 @@ export function createVisitorUi(root: HTMLElement) {
   const cash = document.createElement('div'); cash.id = 'cash-pickup-hint'; cash.className = 'world-label cash-label';
   stage.append(panel, marker, entrance, cash); let last = '', previousPrice = 0, cueUntil = 0;
   return {
-    reset(save: VisitorSave) { previousPrice = ticketPrice(save); cueUntil = 0; last = ''; },
+    reset(save: VisitorSave) { this.resetPrice(ticketPrice(save)); },
+    resetPrice(price: number) { previousPrice = price; cueUntil = 0; last = ''; },
     update(save: VisitorSave, position: Point, blocked: boolean, point: Point | null, entrancePoint: Point | null, cashPoint: Point | null) {
-      const price = ticketPrice(save), { waiting, admitted } = visitorCounts(save.visitors.visits), serving = atCashier(position);
-      const capacity = visitorCapacity(save), full = admitted >= capacity.admitted;
+      this.updateView({ room: save.room, price: ticketPrice(save), ...visitorCounts(save.visitors.visits),
+        serving: atCashier(position), capacity: visitorCapacity(save), pending: 'pendingTicketRevenue' in save ? save.pendingTicketRevenue : 0 },
+        blocked, point, entrancePoint, cashPoint);
+    },
+    updateView(input: VisitorUiView, blocked: boolean, point: Point | null, entrancePoint: Point | null, cashPoint: Point | null) {
+      const { price, waiting, admitted, serving, capacity, pending } = input, full = admitted >= capacity.admitted;
       if (price > previousPrice) {
         cueUntil = performance.now() + 2500;
         panel.querySelector('#ticket-increase')!.textContent = `${t.increase} +${price - previousPrice}`;
       }
       previousPrice = price;
-      panel.hidden = save.room !== 'museum'; marker.hidden = panel.hidden || !point;
+      panel.hidden = input.room !== 'museum'; marker.hidden = panel.hidden || !point;
       entrance.hidden = panel.hidden || !entrancePoint;
-      const pending = 'pendingTicketRevenue' in save ? save.pendingTicketRevenue : 0;
       cash.hidden = panel.hidden || blocked || !cashPoint || pending <= 0;
       cash.textContent = t.collect;
       cash.setAttribute('aria-label', `${t.pending}: ${pending}. ${t.collect}.`);

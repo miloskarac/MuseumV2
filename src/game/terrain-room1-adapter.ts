@@ -110,12 +110,13 @@ function buildTerrainRoom1(value: unknown) {
     : busy() ? 'busy' : progress.displayedExhibitIds.length < 2 ? 'displays' : !siteOwned('eryops-dig') ? 'site'
       : !content.sites.some(s => usefulSoil(s.id)) ? 'exhausted' : save.economy.coins < content.helper.cost ? 'insufficient' : 'ready';
   const upgrade = (id: string) => {
+    // QA-FIX-1: approved native-only access after excavation ends. The schema-26
+    // exhaustion rule remains in upgrades.ts; prices and receipts stay frozen.
     const offer = content.upgrades.find(u => u.id === id), receipt = save.upgrades.owned.find(u => u.id === id);
     const status = !offer ? 'unknown' : receipt ? 'owned' : save.room !== 'museum' ? 'notHere'
       : id === 'helper-tools' && !save.helpers.owned.length ? 'helperFirst'
         : id !== 'helper-tools' && !progress.displayedExhibitIds.length ? 'displayFirst'
-          : id !== 'boots' && !content.sites.some(s => usefulSoil(s.id)) ? 'exhausted'
-            : save.economy.coins < offer.cost ? 'insufficient' : 'ready';
+          : save.economy.coins < offer.cost ? 'insufficient' : 'ready';
     return { status, offer: offer ?? null, receipt: receipt ?? null };
   };
   const visitors = () => {

@@ -163,10 +163,14 @@ test('Room 1 adapter: helper purchase and assignment eligibility match current c
   }
 });
 
-test('Room 1 adapter: upgrade receipts, gating, prices and effects are retained', () => {
+test('Room 1 adapter: upgrade receipts, prices and effects are retained; native exhaustion no longer gates purchases', () => {
   for (const old of fixtures()) {
     const v = view(old);
-    for (const id of ['boots', 'shovel', 'helper-tools', 'unknown']) assert.equal(v.upgrade(id).status, upgradeStatus(old, id));
+    for (const id of ['boots', 'shovel', 'helper-tools', 'unknown']) {
+      const historical = upgradeStatus(old, id), native = v.upgrade(id);
+      const expected = historical === 'exhausted' ? old.economy.coins < native.offer!.cost ? 'insufficient' : 'ready' : historical;
+      assert.equal(native.status, expected);
+    }
     for (const r of old.upgrades.owned) assert.deepEqual(v.upgrade(r.id).receipt, r);
     assert.deepEqual(v.effects, { walk: playerWalkRate(old), shovel: playerDigRate(old), helper: helperWorkRate(old) });
   }

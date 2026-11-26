@@ -1,0 +1,19 @@
+/* QA controls only. Game panels and typography use the existing style.css. */
+#qa-root { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+#qa-root .masthead { flex-wrap: wrap; }
+#qa-root .stage { min-width: 0; }
+#qa-scene { touch-action: none; }
+#qa-anchor, #qa-helper-anchor { position: absolute; pointer-events: none; background: #fff7d8ed; padding: .25rem .5rem; border-radius: .5rem; transform: translate(-50%, -100%); font-size: .85rem; }
+#qa-helper-anchor { background: #d5f3f5; color: #1b505b; border: 1px solid #447f88; margin-left: -60px; transform: translate(-100%, -140%); }
+.qa-notice { width: 100%; font-size: 12px; }
+.qa-tools { position: relative; margin-left: auto; font-size: 13px; }
+.qa-tools summary { cursor: pointer; }
+.qa-controls { position: absolute; bottom: 30px; right: 0; width: min(360px, 92vw); max-height: 65dvh; overflow: auto; padding: 12px; background: #fff7e5; border: 2px solid #c6a76c; border-radius: 12px; z-index: 10; }
+.qa-controls label, .qa-controls output, .qa-controls small { display: block; white-space: pre-line; margin: 5px 0; }
+.qa-controls select { width: 100%; font: inherit; padding: 8px; }
+.qa-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.qa-controls fieldset { margin-top: 10px; border: 1px solid #c6a76c; }
+.qa-controls button { font-size: 13px; padding: 6px; }
+#qa-finds button { display: block; width: 100%; margin: 5px 0; text-align: left; }
+#qa-error { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; max-height: 160px; overflow: auto; }
+@media (max-width: 1050px) { #qa-root .masthead { gap: 8px; padding: 8px 16px; } #qa-root footer { padding: 8px 16px; gap: 5px 16px; } }

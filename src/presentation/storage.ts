@@ -4,6 +4,10 @@ import type { JourneyState } from '../game/journey';
 import { storageAnchor, storageApproach } from '../content/storage';
 export function buildStorageBox(shape: Shapes, material: (name: string, hex: string) => StandardMaterial, state: JourneyState) {
   const p = storageAnchor(state), approach = storageApproach(state);
+  buildStorageVisual(shape, material, p, approach);
+}
+export function buildStorageVisual(shape: Shapes, material: (name: string, hex: string) => StandardMaterial,
+  p: { x: number; z: number }, approach: { x: number; z: number }) {
   const wood = material('storage-wood', '#ad794b'), lid = material('storage-lid', '#d3a05f'), bone = material('storage-bone', '#fff0c9');
   const teal = material('storage-teal', '#438f91');
   shape.beveledBox('fossil-storage-box', [1.1, 0.65, 0.68], [p.x, 0.35, p.z], wood);

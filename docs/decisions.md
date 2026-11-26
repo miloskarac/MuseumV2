@@ -620,6 +620,70 @@ Impacts: Add typed dispatch, immutable runtime/query ownership, session/generati
 
 Boundary: No activation, browser writes, migration/reset executor, recovery UI, production lock lifecycle or scene integration. Writer ownership must protect the actual storage boundary; callback guards cannot undo an issued write. C.4C, C.4D and C.4E remain separate tasks. Preserve all C.4B.1–C.4B.3 work; no commit or push.
 
+### 2026-11-24 — Phase 7.8.1C.4C.1 inactive native presentation views
+
+Decision: Derive immutable scene/UI views directly from validated schema-27 saves and frozen Room 1 contracts. Capture the missing presentation metadata separately; preserve the existing hall, four specimens, two historical site depths, prices, collisions and fossil profiles. Keep published save views, transient poses and committed one-shot effects separate.
+
+Reason: Miloš's explicit C.4C.1 request following the complete-museum content audit.
+
+Impacts: Add `terrain-view-contract.ts`, `terrain-views.ts` and `terrain-presentation.ts` under `src/presentation/`, with focused tests in `tests/terrain-views.test.ts`. Reuse authoritative native geometry/exposure queries and cache only validated deeply immutable published identities within a session. Layout/representation/site collections support later versioned content structurally; unsupported contracts remain rejected. Destination availability includes C.4B.3's predecessor-closure check. View rebuilds emit no effects; the committed-event cursor deduplicates coordinator notifications and starts at the current published revision on reload.
+
+Boundary: Schema 26 remains live and schema 27 inactive. No historical state projection, application routing, Babylon/DOM integration, browser writes, migration/recovery executor, new content, camera/audio changes or activation. Future integration must feed only coordinator snapshots and confirmed notifications, honor the interaction gate and keep command validation authoritative.
+
+### 2026-11-24 — Phase 7.8.1C.4C.2A inactive native Babylon scene adapter
+
+Decision: Render published C.4C.1 scene views and explicitly stamped transient runtime using existing Room 1 procedural art. Keep terrain block-layer meshes stable across updates, render removal only from published terrain, and use native player Y directly. Keep the existing fixed camera.
+
+Reason: Miloš's explicit C.4C.2A request for a directly integrable inactive scene adapter, without starting UI integration or the QA application.
+
+Impacts: Add `terrain-scene.ts`, `terrain-scene-excavation.ts` and a shared static `museum-shell.ts`. Expose visual-only inputs alongside unchanged schema-26 wrapper signatures for digging, helpers, camp entrances, storage and exhibit displays. Scene ownership is explicit: an engine-bound adapter disposes its own scenes only; the canvas convenience also owns its engine. Apply published snapshots before consuming their confirmed notification through the C.4C.1 cursor; initial/reloaded scenes never replay celebrations. UI integration must wire resizing, frame scheduling, projected anchors, input/command dispatch and confirmed notifications.
+
+Boundary: Preserve pending C.4C.1 work. Schema 26 remains live, schema 27 inactive; no production startup/save routing, browser storage writes, new content, changed depths/assignments/economics/timing, camera tracking, audio, migration/recovery UI or C.4C.2B. Verification uses NullEngine plus a storage-blocked isolated Edge scene harness, never Luka's profile.
+
+### 2026-11-24 — Phase 7.8.1C.4C.2B isolated native gameplay QA slice
+
+Decision: Compose the native coordinator, presentation reader and scene adapter behind a separate development-only `qa-terrain.html` entry. Use synthetic validated schema-27 fixtures and a private in-memory commit port; keep production schema 26 live.
+
+Reason: Miloš requested a usable excavation vertical slice with real commands, keyboard movement, automatic digging, cleaning/collection, helper simulation and controlled persistence failures before production activation.
+
+Impacts: Run `npm run dev -- --host 127.0.0.1 --port 5189` and open `http://127.0.0.1:5189/qa-terrain.html`. WASD/arrows control movement; standing near soil digs automatically. The panel selects fixtures, pauses, travels between camp/pit and controls failed/delayed writes. Retry flushes the retained candidate. In-page reload reads only the memory slot; refreshing the browser starts a new synthetic game. Session replacement cancels pending work. Confirmed notifications are drained after publication, then the scene's existing committed-effect cursor consumes them. Cleaning supports pointer strokes and arrows/space.
+
+Boundary: No production entry, loader, save keys, locks, migration, persistent QA storage, new content, camera tracking, audio or balance changes. Museum purchases, assembly/placement, visitors and full navigation UI remain unconnected and explicitly disabled in this slice. Real storage durability, archive-first replacement and lock correctness remain C.4D work. Native lifecycle cleanup/exit and helper priority remain owned by the existing coordinator runtime. Browser verification uses an ephemeral Edge context with storage and locks denied. The repeatable smoke script is `tests/browser/terrain-qa-smoke.mjs`; supply an installed Playwright module through `PLAYWRIGHT_MODULE` if it is outside this repository.
+
+### 2026-11-25 — C.4C.3 reuse of the existing UI in isolated native QA
+
+Decision: Reuse `createHud`, `createJourneyUi` (dialog, cleaning, inventory and story), `createAssemblyUi` and its Babylon preview, `createMapUi`, `createPurchaseUi`, `createHelperUi`, `createUpgradeUi`, `createStorageUi`, `createVisitorUi`, `createEconomyUi` and `createRoomCompletionUi`, with the existing `style.css`. Preserve their schema-26 methods and callbacks. Add narrow presentation-input methods where historical save queries currently sit inside a component; native adapters supply those inputs from confirmed terrain views, never a fabricated JourneyState or historical save.
+
+Reason: Miloš requested a complete current Room 1 QA flow using the established interface, without production activation or redesign.
+
+Impacts: The QA composition owns panel selection and transient input only. All purchases, placement, travel, cleaning, collection and accounting use the existing native coordinator. Stand proximity payments retain the existing cadence and submit native contributions. Visitor/helper simulation stays in the native runtime. Published state drives every success indicator. Reuse the existing in-memory writer, failure/retry/reset controls and helper visibility diagnostics; clearly label browser refresh as destructive to this synthetic session.
+
+Boundary: Schema 26 stays live. No production entry, storage, locks, migrations, content, pricing, camera or audio changes. Automated helper visibility checks do not resolve the outstanding user-reported P1 without manual confirmation. Durable QA storage and museum expansion remain later work.
+
+Verification (2026-11-26): 1,153/1,153 tests, production build and diff checks passed. Chrome checked the shared UI at 1440×1000 and 980×700; Edge excavation regression and 11 synthetic schema-26 DOM compatibility checks passed. Browser completion used exposed-fossil checkpoints; a separate fresh-game coordinator test completed both sites and all four displays. Actual UI helper purchase/assignment, visible movement/work, cashier admission/cash pickup, partial payments and delayed/failed-write retry were checked with storage/locks denied. Raised the QA storage label and separated its helper callout after the screen-occlusion check found overlap. Manual confirmation of the earlier helper report and delivery presentation remains outstanding.
+
+Supersedes: C.4C.2B's disabled museum UI boundary in the isolated QA entry only. QA now defaults to a fresh museum; the previous excavation fixtures and diagnostics remain selectable. Browser refresh still discards the in-memory session. Production output is not byte-identical after the shared UI seams: 65/75 files match the pre-task build; a fresh HEAD archive build also differs in `icons.svg` line endings, leaving 64/75 byte-identical files. No native QA entry or runtime is bundled into production.
+
+### 2026-11-26 — C.4C.3 QA-FIX-1 reach, upgrade access and camp collision
+
+Decision: Fix demonstrated native digging reach and invisible camp collision defects. Miloš explicitly approved removing the no-useful-soil restriction from schema-27 upgrade purchases after the historical restriction was identified. Keep the museum/prerequisite/affordability/ownership checks, prices, receipts and one-level upgrades. Schema 26 retains its existing rule.
+
+Reason: Manual Room 1 QA confirmed the main gameplay flow and reported rim digging, upgrade access after site closure, and an outdoor obstruction. The isolated Chrome reproduction confirmed diagonal rim contacts and collisions against undrawn plots in both camps.
+
+Impacts: Native player contact combines the existing horizontal/vertical reach limits and checks both authoritative support and actual runtime feet height. Native camp movement, closure and presentation queries use only the displayed plot's existing collision rectangle. QA gains second-layer and closed-site checkpoints plus read-only spatial diagnostics. See [QA-FIX-1 evidence, files and verification](phase7/7.8.1c4c3-qa-fix1.md).
+
+Supersedes: The historical exhaustion gate for native schema-27 upgrade purchasing only. No production activation, production storage routing, migration execution, helper-policy change, camera/audio change or further phase work. The reproduced invisible-plot defect is fixed; a different obstruction still needs Miloš's coordinates and movement sequence.
+
+### 2026-11-26 — C.4C.3 QA-FIX-1B manual regression follow-up
+
+Decision: Preserve the user's collision PASS and approved schema-27 upgrade access. Reject lower-layer player contacts from authoritative upper-rim support, including the close ladder lip missed by the previous distance-only fix. Keep legitimate first-layer and inside-pit downward excavation and global layer ordering.
+
+Reason: Manual retesting overruled the earlier automated completion claim. Real keyboard gameplay on canonical port 5189 reproduced actual lower-layer damage from the lip. The historical upgrade screenshot mismatch could not be reproduced in the current served native flow; Miloš subsequently confirmed “QA-FIX-1B is shown; purchases work”.
+
+Impacts: Add strict-port QA startup, revision/contact/purchase diagnostics, a completed-room checkpoint with boots owned, and Chrome/Edge keyboard and actual-button regressions including earned ticket income and exact failed-save retry. Native/UI eligibility agrees; prices and ownership limits remain unchanged. See [follow-up evidence and files](phase7/7.8.1c4c3-qa-fix1b.md).
+
+Boundary: Upgrade manual acceptance is PASS; deep digging awaits a new user retest despite passing browser regressions. QA-FIX-1 is not marked complete. Schema 26 remains live, schema 27 isolated, and all 75 production files match the pre-follow-up build. Preserve pending C.4C and collision work; no QA-FIX-2, commit or push.
+
 Add new entries below in this format:
 
 ```text

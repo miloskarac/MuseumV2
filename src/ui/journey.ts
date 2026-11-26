@@ -21,6 +21,13 @@ type Actions = {
   confirmReset: () => void; retry: () => void; brush: (from: BrushPoint, to: BrushPoint) => void;
 };
 
+// Presentation-only input. It is not a save or a JourneyState projection.
+export type JourneyUiView = {
+  room: string; goal: string; siteTitle: string; campHint: string; complete: boolean;
+  inventory: readonly { id: string; label: string }[]; placed: readonly string[]; manual: boolean;
+  cleaning: null | { name: string; progress: number; collected: boolean; canCollect: boolean;
+    draw(context: CanvasRenderingContext2D, width: number, height: number): void };
+};
 export function createJourneyUi(root: HTMLElement, actions: Actions) {
   const bag = document.createElement('button');
   bag.id = 'bag-button'; bag.className = 'bag-button'; bag.textContent = `${t.bag} · 0`;
@@ -296,6 +303,43 @@ export function createJourneyUi(root: HTMLElement, actions: Actions) {
         find('#activity-hint').textContent = bagGroups.length ? t.returnFinds : allComplete ? t.allDone : exploreGoal;
       }
       lastMode = active;
+    },
+    updateView(input: JourneyUiView, blocked: boolean) {
+      assembly.updateView(input.placed, input.inventory.map(g => g.id), blocked);
+      for (const button of exhibitButtons) {
+        const exhibit = exhibitDefinition(button.dataset.exhibit as ExhibitId);
+        const count = exhibit.parts.filter(id => input.placed.includes(id)).length;
+        button.setAttribute('aria-label', `${count === exhibit.parts.length ? `${e.card}: ${exhibit.text.name}` : e.assemble} · ${e.progress} ${count}/${exhibit.parts.length}`);
+        button.dataset.state = count === exhibit.parts.length ? 'complete' : count ? 'partial' : 'empty';
+        button.disabled = blocked;
+      }
+      bag.textContent = `${t.bag} · ${input.inventory.length}`; bag.disabled = blocked;
+      find('#room-hint').textContent = input.goal;
+      panel.hidden = input.room !== 'outdoors';
+      find('#dig-title').textContent = input.siteTitle; find('#dig-hint').textContent = input.campHint;
+      find<HTMLButtonElement>('#clean-button').hidden = !input.manual || input.room !== 'excavation';
+      find<HTMLButtonElement>('#clean-button').disabled = blocked;
+      if (active === 'cleaning' && input.cleaning) {
+        const clean = input.cleaning;
+        find('.cleaning-details h3').textContent = clean.name;
+        find<HTMLButtonElement>('#collect-fossil').disabled = blocked || !clean.canCollect;
+        find('#activity-title').textContent = clean.progress === 1 ? t.cleaned : t.cleanTitle;
+        find('#activity-hint').textContent = clean.progress === 1 ? t.cleanedHint : t.cleanHint;
+        find<HTMLProgressElement>('#cleaning-progress').value = clean.progress;
+        find('#cleaning-progress-label').textContent = `${t.cleanProgress} · ${Math.round(clean.progress * 100)}%`;
+        clean.draw(context, cleanCanvas.width, cleanCanvas.height);
+      }
+      if (active === 'bag') {
+        find('#bag-list').replaceChildren();
+        for (const group of input.inventory) {
+          const item = document.createElement('li'); item.dataset.bagGroup = group.id;
+          const owner = ROOM1_EXHIBITS.find(exhibit => (exhibit.parts as readonly string[]).includes(group.id))!;
+          const number = owner.mode === 'assembled' ? (owner.parts as readonly string[]).indexOf(group.id) + 1 : 0;
+          item.innerHTML = `${number ? `<b class="part-number" aria-hidden="true">${number}</b>` : ''}${groupPicture(group.id)}<span>${group.label}</span>`;
+          find('#bag-list').append(item);
+        }
+        find('#activity-hint').textContent = input.inventory.length ? t.returnFinds : input.goal;
+      }
     },
     saveStatus: showSaveStatus,
     offerStory,

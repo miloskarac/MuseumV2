@@ -14,6 +14,14 @@ import type { JourneyState } from '../game/journey';
 export function buildAssembledExhibit(scene: Scene, shape: Shapes, material: (name: string, hex: string, sheen?: number) => StandardMaterial,
   stand: { id: SkeletonId; x: number; z: number; width: number; depth: number }) {
   const id = stand.id, exhibit = exhibitDefinition(id), marker = EXHIBIT_SPOTS.find(spot => spot.id === id)!;
+  const update = buildAssembledVisual(scene, shape, material, stand, exhibit.text.name, marker, EXHIBIT_MARKER_RADIUS);
+  return (state: JourneyState) => update(state.placed, exhibitComplete(state, id));
+}
+
+export function buildAssembledVisual(scene: Scene, shape: Shapes, material: (name: string, hex: string, sheen?: number) => StandardMaterial,
+  stand: { id: SkeletonId; x: number; z: number; width: number; depth: number }, title: string,
+  marker: { x: number; z: number }, radius: number, labels = true) {
+  const id = stand.id;
   const tealDark = material(`${id}-base`, '#286c67'), teal = material(`${id}-teal`, '#379c94');
   const brass = material(`${id}-brass`, '#d4ad64'), rim = material(`${id}-rim`, '#e9e7cf');
   const bed = material(`${id}-bed`, '#929b80'), cream = material(`${id}-cream`, '#fff9e9');
@@ -34,15 +42,15 @@ export function buildAssembledExhibit(scene: Scene, shape: Shapes, material: (na
   }
   const updateExhibit = SKELETONS[id].build(shape, bone, dark, mount, x, z);
   const exhibitMarkerMaterial = material('exhibit-marker', '#328ed1');
-  const exhibitRing = MeshBuilder.CreateTorus(id === 'dimetrodon' ? 'exhibit-ring' : `${id}-ring`, { diameter: EXHIBIT_MARKER_RADIUS * 2, thickness: 0.09, tessellation: 64 }, scene);
+  const exhibitRing = MeshBuilder.CreateTorus(id === 'dimetrodon' ? 'exhibit-ring' : `${id}-ring`, { diameter: radius * 2, thickness: 0.09, tessellation: 64 }, scene);
   exhibitRing.position.set(marker.x, 0.075, marker.z);
   exhibitRing.material = exhibitMarkerMaterial;
   exhibitRing.isPickable = false;
   // The name is printed on the front of the physical plate, not a floating label.
   shape.box('plaque-brass', [2.8, 0.4, 0.06], [x, 0.48, z - depth / 2 - 0.035], brass);
   shape.box('plaque-face', [2.66, 0.3, 0.07], [x, 0.48, z - depth / 2 - 0.07], cream);
-  const nameTexture = new DynamicTexture('exhibit-name-texture', { width: 1024, height: 128 }, scene, true);
-  nameTexture.drawText(exhibit.text.name, null, 98, 'bold 112px "Segoe UI", sans-serif', '#294d47', '#fff9e9', true);
+  const nameTexture = labels ? new DynamicTexture('exhibit-name-texture', { width: 1024, height: 128 }, scene, true) : null;
+  nameTexture?.drawText(title, null, 98, 'bold 112px "Segoe UI", sans-serif', '#294d47', '#fff9e9', true);
   const nameMaterial = material('exhibit-name-ink', '#ffffff', 0);
   nameMaterial.diffuseTexture = nameTexture;
   nameMaterial.emissiveColor = Color3.White();
@@ -52,12 +60,12 @@ export function buildAssembledExhibit(scene: Scene, shape: Shapes, material: (na
   namePlate.material = nameMaterial;
   namePlate.isPickable = false;
   namePlate.setEnabled(false);
-  return (state: JourneyState) => {
-    updateExhibit(state);
-    const color = exhibitComplete(state, id) ? '#449b80' : exhibit.parts.some(part => state.placed.includes(part)) ? '#e4b52b' : '#328ed1';
+  return (placed: readonly string[], complete: boolean) => {
+    for (const [id, meshes] of Object.entries(updateExhibit.groups)) for (const mesh of meshes) mesh.setEnabled(placed.includes(id));
+    const color = complete ? '#449b80' : Object.keys(updateExhibit.groups).some(part => placed.includes(part)) ? '#e4b52b' : '#328ed1';
     exhibitMarkerMaterial.diffuseColor = Color3.FromHexString(color);
     exhibitMarkerMaterial.emissiveColor = exhibitMarkerMaterial.diffuseColor.scale(0.22);
-    namePlate.setEnabled(exhibitComplete(state, id));
+    namePlate.setEnabled(complete);
   };
 
 }

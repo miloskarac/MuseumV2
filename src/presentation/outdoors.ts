@@ -8,8 +8,15 @@ import { mapSite } from '../content/world-map';
 
 export function buildOutdoors(shape: Shapes, material: (name: string, hex: string, sheen?: number) => StandardMaterial,
   palette: { cream: StandardMaterial; teal: StandardMaterial; tealDark: StandardMaterial; brass: StandardMaterial; wood: StandardMaterial }, campId?: string) {
+  const update = buildOutdoorVisual(shape, material, palette, SITE_PLOTS.filter(plot => !campId || plot.id === campId), campId ? mapSite(campId) : undefined);
+  return (state: JourneyState) => update(SITE_PLOTS.filter(plot => siteAvailability(state, plot.number) === 'open').map(plot => plot.id));
+}
+
+export function buildOutdoorVisual(shape: Shapes, material: (name: string, hex: string, sheen?: number) => StandardMaterial,
+  palette: { cream: StandardMaterial; teal: StandardMaterial; tealDark: StandardMaterial; brass: StandardMaterial; wood: StandardMaterial },
+  plots: readonly { id: string; x: number; z: number; playable: boolean; entrance: { x: number; z: number } }[],
+  theme?: { id: string; grass: string; trail: string; earth: string; leaf: string }) {
   const { cream, teal, tealDark, brass, wood } = palette;
-  const theme = campId ? mapSite(campId) : undefined;
   const grass = material('clearing-grass', theme?.grass ?? '#a5bd83', 0);
   const trail = material('clearing-path', theme?.trail ?? '#dfcfa7', 0);
   const earth = material('plot-earth', theme?.earth ?? '#b99068', 0);
@@ -18,7 +25,7 @@ export function buildOutdoors(shape: Shapes, material: (name: string, hex: strin
   shape.box('floor-outdoors-base', [16.3, 0.35, 12.3], [0, -0.22, 0], tealDark);
   shape.box('floor-outdoors-grass', [16, 0.08, 12], [0, -0.035, 0], grass);
   shape.beveledBox('floor-clearing', [13.9, 0.04, 10.1], [0, 0.013, -0.15], trail);
-  for (const plot of SITE_PLOTS.filter(plot => !campId || plot.id === campId)) {
+  for (const plot of plots) {
     shape.beveledBox(`plot-${plot.id}`, [2.8, 0.14, 2.4], [plot.x, 0.1, plot.z], wood);
     shape.box('plot-soil', [2.6, 0.05, 2.2], [plot.x, 0.19, plot.z], earth);
     for (const dx of [-1.15, 1.15]) for (const dz of [-0.95, 0.95]) {
@@ -56,10 +63,9 @@ export function buildOutdoors(shape: Shapes, material: (name: string, hex: strin
       shape.beveledBox('ochre-camp-rock', [size, size * 0.65, size], [x, size * 0.28, z], earth).rotation.y = 0.4;
     }
   }
-  return (state: JourneyState) => {
+  return (openSiteIds: readonly string[]) => {
     for (const { id, ring, rail } of closures) {
-      const plot = SITE_PLOTS.find(plot => plot.id === id)!;
-      const open = siteAvailability(state, plot.number) === 'open';
+      const open = openSiteIds.includes(id);
       ring.setEnabled(open); rail.setEnabled(!open);
     }
   };

@@ -1,7 +1,7 @@
 import { ROOM1_PARTS, SLAB_PART, SPECIMEN_ID, exhibitDefinition, exhibitText as t } from '../content/exhibit';
 import type { ExhibitId } from '../content/exhibit';
 import type { SkeletonId } from '../presentation/skeletons';
-import { exhibitComplete, inventory } from '../game/assembly';
+import { inventory } from '../game/assembly';
 import type { JourneyState } from '../game/journey';
 import { FOSSIL_PROFILES } from '../presentation/fossil-profiles';
 import type { FossilGroup } from '../presentation/fossil-profiles';
@@ -27,7 +27,7 @@ export function createAssemblyUi(host: HTMLElement, place: (group: string, targe
   let drag: { id: string; pointer: number; x: number; y: number; moved: boolean } | null = null;
   let suppressClick = false;
   let mode: 'assembly' | 'story' | null = null;
-  let lastState: JourneyState | null = null;
+  let lastPlaced: readonly string[] | null = null;
   let exhibitId: ExhibitId = SPECIMEN_ID;
   let preview: ReturnType<typeof createAssemblyPreview> | null = null;
   let previewId: ExhibitId | null = null;
@@ -106,28 +106,31 @@ export function createAssemblyUi(host: HTMLElement, place: (group: string, targe
         const ids: readonly string[] = exhibitDefinition(id).parts;
         preview = createAssemblyPreview(view.querySelector<HTMLCanvasElement>('canvas')!, targets.filter(target => ids.includes(target.dataset.target!)), id as SkeletonId);
         previewId = id;
-        if (lastState) preview.update(lastState);
+        if (lastPlaced) preview.updatePlaced(lastPlaced);
       }
       preview?.show(!!mode && !whole);
     },
     update(state: JourneyState) {
-      preview?.update(state, mode === 'assembly' && !!lastState);
-      lastState = state;
+      this.updateView(state.placed, inventory(state).map(g => g.id));
+    },
+    updateView(placedIds: readonly string[], inventoryIds: readonly string[], blocked = false) {
+      preview?.updatePlaced(placedIds, mode === 'assembly' && !!lastPlaced);
+      lastPlaced = placedIds;
       const exhibit = exhibitDefinition(exhibitId), ids: readonly string[] = exhibit.parts;
-      const bag = inventory(state).filter(group => ids.includes(group.id));
+      const bag = inventoryIds.filter(id => ids.includes(id));
       parts.forEach(button => {
-        button.hidden = !bag.some(group => group.id === button.dataset.group);
+        button.hidden = !bag.includes(button.dataset.group!); button.disabled = blocked;
         button.querySelector('.part-number')!.textContent = String(ids.indexOf(button.dataset.group!) + 1);
       });
       targets.forEach(button => {
         button.hidden = !ids.includes(button.dataset.target!);
-        const placed = state.placed.includes(button.dataset.target!);
-        button.disabled = placed; button.classList.toggle('placed', placed);
+        const placed = placedIds.includes(button.dataset.target!);
+        button.disabled = placed || blocked; button.classList.toggle('placed', placed);
         button.textContent = placed ? '✓' : String(ids.indexOf(button.dataset.target!) + 1);
       });
-      view.querySelector('#assembly-count')!.textContent = `${t.progress} · ${ids.filter(id => state.placed.includes(id)).length}/${ids.length}`;
-      view.querySelector('#assembly-slab-preview')!.classList.toggle('placed', exhibit.parts.every(id => state.placed.includes(id)));
-      if (!bag.length && !exhibitComplete(state, exhibitId)) feedback.textContent = exhibit.missing;
+      view.querySelector('#assembly-count')!.textContent = `${t.progress} · ${ids.filter(id => placedIds.includes(id)).length}/${ids.length}`;
+      view.querySelector('#assembly-slab-preview')!.classList.toggle('placed', exhibit.parts.every(id => placedIds.includes(id)));
+      if (!bag.length && !ids.every(id => placedIds.includes(id))) feedback.textContent = exhibit.missing;
     },
     dispose() { cancelDrag(); preview?.dispose(); window.removeEventListener('blur', cancelDrag); document.removeEventListener('visibilitychange', cancelDrag); view.remove(); },
   };

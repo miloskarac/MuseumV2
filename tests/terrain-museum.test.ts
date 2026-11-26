@@ -238,7 +238,7 @@ test('native museum: upgrade availability gates, boots after exhaustion, and no 
   rejected(native(helperReady()), { kind: 'buy-upgrade', id: 'digging-power' }, 'unknown');
   rejected(native(travelTo(helperReady(), { kind: 'site-camp', siteId: 'eryops-dig' })), { kind: 'buy-upgrade', id: 'boots' }, 'notHere');
   const exhausted = native(earn(recoverWalchia(threeRoom1Displays())));
-  rejected(exhausted, { kind: 'buy-upgrade', id: 'shovel' }, 'exhausted');
+  prepared(exhausted, { kind: 'buy-upgrade', id: 'shovel' });
   prepared(exhausted, { kind: 'buy-upgrade', id: 'boots' });
 });
 

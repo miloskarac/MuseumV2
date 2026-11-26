@@ -85,8 +85,11 @@ export function createAssemblyPreview(canvas: HTMLCanvasElement, markers: HTMLEl
       else { engine.stopRenderLoop(render); for (const group of groups) { group.elapsed = 1; group.root.position.y = 0; } }
     },
     update(state: JourneyState, animate = false) {
-      for (const group of groups) if (animate && !placed.has(group.id) && state.placed.includes(group.id)) group.elapsed = 0;
-      placed = new Set(state.placed); appearance();
+      this.updatePlaced(state.placed, animate);
+    },
+    updatePlaced(ids: readonly string[], animate = false) {
+      for (const group of groups) if (animate && !placed.has(group.id) && ids.includes(group.id)) group.elapsed = 0;
+      placed = new Set(ids); appearance();
     },
     select(id: string | null) { selected = id; appearance(); },
     dispose() { observer.disconnect(); engine.stopRenderLoop(render); scene.dispose(); engine.dispose(); },

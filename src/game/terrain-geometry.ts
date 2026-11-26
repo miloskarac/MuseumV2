@@ -80,6 +80,20 @@ export function createTerrainGeometry(state: SiteTerrainState, layout: TerrainLa
     return y !== null && feetY !== null && Number.isFinite(feetY) && horizontalDistance(id, p) <= TERRAIN_SUPPORT_V1.horizontalReach
       && Math.abs(y - feetY) <= terrain.contract.layerHeight * TERRAIN_SUPPORT_V1.verticalScale + TERRAIN_SUPPORT_V1.verticalEpsilon;
   };
+  // Player contact spends one reach budget across both axes. The historical
+  // independent caps allowed a full horizontal reach AND a full step downward.
+  // Keep those same intercepts: level edge reach and close downward reach.
+  const withinPlayerReach = (id: string, p: Point, feetY = groundHeight(p)) => {
+    if (!withinReach(id, p, feetY)) return false;
+    // A subsurface layer must be approached from inside the pit. At the ladder
+    // lip the distance can be nearly zero while the player is still on the rim;
+    // an ellipse alone therefore permits damaging a lower layer from outside.
+    // Use physical completed-layer geometry, not the cosmetic first-hit dent.
+    if (support(p)!.rim && column(id)!.physicalY < depth.topY) return false;
+    const verticalReach = terrain.contract.layerHeight * TERRAIN_SUPPORT_V1.verticalScale + TERRAIN_SUPPORT_V1.verticalEpsilon;
+    return Math.hypot(horizontalDistance(id, p) / TERRAIN_SUPPORT_V1.horizontalReach,
+      (surfaceHeight(id)! - feetY!) / verticalReach) <= 1;
+  };
   const neighbors = (id: string) => {
     const cell = cells.find(c => c.id === id);
     return !cell ? null : cells.filter(c => Math.abs(c.row - cell.row) + Math.abs(c.column - cell.column) === 1)
@@ -87,6 +101,6 @@ export function createTerrainGeometry(state: SiteTerrainState, layout: TerrainLa
         physicalDelta: terrainColumnSurfaceHeight(terrain, c.id)! - terrainColumnSurfaceHeight(terrain, id)! }));
   };
   return Object.freeze({ terrain, depth, pitBounds: Object.freeze(edge), ladderX, column, surfaceHeight, support, groundHeight,
-    horizontalDistance, withinReach, neighbors, layer: (index: number) => terrainLayerGeometry(terrain.contract, index) });
+    horizontalDistance, withinReach, withinPlayerReach, neighbors, layer: (index: number) => terrainLayerGeometry(terrain.contract, index) });
 }
 export type TerrainGeometry = NonNullable<ReturnType<typeof createTerrainGeometry>>;

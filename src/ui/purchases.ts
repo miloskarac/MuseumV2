@@ -7,6 +7,9 @@ import type { Point } from '../game/navigation';
 import type { MuseumSave } from '../game/purchases';
 import type { TravelSave } from '../game/world-map';
 
+export type PurchaseUiView = { room: string; coins: number; paying: string | null; offers: readonly {
+  id: string; remaining: number; status: ReturnType<typeof purchaseStatus>
+}[] };
 export function createPurchaseUi(root: HTMLElement, select: (id: string) => void, buy: () => void) {
   const stage = root.querySelector<HTMLElement>('.stage')!, dialog = root.querySelector('dialog')!;
   const badge = document.createElement('span'); badge.className = 'purchase-qa'; badge.textContent = t.qa;
@@ -30,32 +33,40 @@ export function createPurchaseUi(root: HTMLElement, select: (id: string) => void
     completed() { completeUntil = performance.now() + 1800; },
     update(save: MuseumSave | TravelSave | TicketSave | HelperPlaySave, selected: string | null, active: boolean, blocked: boolean,
       position: Point, otherActivity: boolean) {
+      this.updateView({ room: save.room, coins: save.economy.coins, paying: 'payments' in save ? purchaseAt(save, position) : null,
+        offers: PURCHASES.map(o => ({ id: o.id, remaining: remainingPurchaseCost(save, o.id), status: purchaseStatus(save, o.id) })) },
+        selected, active, blocked, otherActivity);
+    },
+    updateView(input: PurchaseUiView, selected: string | null, active: boolean, blocked: boolean, otherActivity: boolean) {
       for (const marker of markers) {
-        const offer = purchaseDefinition(marker.dataset.purchase!)!, remaining = remainingPurchaseCost(save, offer.id);
+        const offer = purchaseDefinition(marker.dataset.purchase!)!, item = input.offers.find(o => o.id === offer.id);
+        if (!item) { marker.hidden = true; continue; }
+        const remaining = item.remaining;
         const number = marker.querySelector('strong')!, label = `● ${remaining}`;
         if (number.textContent !== label) number.textContent = label;
         marker.setAttribute('aria-label', `${offer.title} · ${t.remaining} ${remaining}`);
         marker.classList.toggle('part-paid', remaining < offer.cost);
       }
-      const paying = 'payments' in save ? purchaseAt(save, position) : null;
-      payment.hidden = save.room !== 'museum' || blocked || otherActivity || !paying && performance.now() >= completeUntil;
+      const paying = input.paying;
+      payment.hidden = input.room !== 'museum' || blocked || otherActivity || !paying && performance.now() >= completeUntil;
       if (!payment.hidden) {
-        const status = paying ? purchaseStatus(save, paying) : null;
+        const status = paying ? input.offers.find(o => o.id === paying)!.status : null;
         payment.textContent = !paying ? t.bought : status === 'ready' || status === 'insufficient'
-          ? `${save.economy.coins > 0 ? t.paying : t.needCoins} · ${t.remaining.toLowerCase()} ${remainingPurchaseCost(save, paying)}`
+          ? `${input.coins > 0 ? t.paying : t.needCoins} · ${t.remaining.toLowerCase()} ${input.offers.find(o => o.id === paying)!.remaining}`
           : status && status !== 'unknown' ? t[status] : '';
       }
       view.hidden = !active;
       if (!active || !selected) return;
       const offer = purchaseDefinition(selected)!;
-      const status = purchaseStatus(save, selected);
+      const item = input.offers.find(o => o.id === selected); if (!item) return;
+      const status = item.status;
       dialog.querySelector('#activity-title')!.textContent = offer.title;
       dialog.querySelector('#activity-hint')!.textContent = offer.hint;
       dialog.querySelector('#activity-close')!.textContent = t.close;
-      const remaining = remainingPurchaseCost(save, selected);
+      const remaining = item.remaining;
       button.textContent = `${t.buy} · ${remaining}`; button.disabled = blocked || status !== 'ready';
       reason.textContent = status === 'ready' ? '' : status === 'unknown' ? ''
-        : status === 'insufficient' ? `${t.insufficient} (${remaining - save.economy.coins})` : t[status];
+        : status === 'insufficient' ? `${t.insufficient} (${remaining - input.coins})` : t[status];
     },
     place(labels: { id: string; point: { x: number; y: number } }[], blocked: boolean) {
       const stageBox = stage.getBoundingClientRect();

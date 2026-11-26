@@ -178,7 +178,7 @@ test('player terrain: all recovered finds stop excavation before cleanup or clos
   assert.deepEqual(save, before);
 });
 
-test('player terrain: compatibility ground and reach match existing uneven and first-hit geometry', () => {
+test('player terrain: uneven support and first-hit surfaces retain compatibility; contact candidates stay within historical reach', () => {
   for (const second of [false, true]) {
     const site = ROOM1_SITES[second ? 1 : 0];
     const old = progressed(pit(second), Object.fromEntries(site.cells.map((c, i) => [c.id, [0, 0.5 / site.grid.levels, 1][i % 3]])));
@@ -186,7 +186,8 @@ test('player terrain: compatibility ground and reach match existing uneven and f
     for (const cell of site.cells) {
       assert.equal(g.surfaceHeight(cell.id), tileSurface(old.dig[cell.id], site));
       assert.equal(g.groundHeight(cell), groundHeight(museumJourney(old), cell, site));
-      assert.equal(selectPlayerDigTarget(save, input(cell), session)?.block.columnId, diggableCells(museumJourney(old), cell, site)[0]?.cell.id);
+      const selected = selectPlayerDigTarget(save, input(cell), session);
+      if (selected) assert.ok(diggableCells(museumJourney(old), cell, site).some(c => c.cell.id === selected.block.columnId));
     }
     assert.equal(g.groundHeight(site.interaction), groundHeight(museumJourney(old), site.interaction, site));
   }

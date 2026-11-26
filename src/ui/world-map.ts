@@ -13,6 +13,9 @@ function picture(site: typeof MAP_SITES[number]) {
     <path fill="${site.leaf}" d="m12 42 17-33 17 33zm175-10 16-30 18 30z"/>
     ${site.playable ? '' : '<text x="120" y="72" text-anchor="middle" font-size="44" fill="#fff">?</text>'}</svg>`;
 }
+export type MapUiView = { busy: boolean; wallet: number; sites: readonly {
+  id: string; owned: boolean; closed: boolean; status: ReturnType<typeof sitePurchaseStatus>; price: number; canTravel: boolean
+}[] };
 export function createMapUi(root: HTMLElement, actions: { open(): void; buy(id: string): void; travel(id: string | null): void }) {
   const dialog = root.querySelector('dialog')!;
   const button = document.createElement('button'); button.id = 'open-map'; button.className = 'bag-button';
@@ -29,7 +32,13 @@ export function createMapUi(root: HTMLElement, actions: { open(): void; buy(id: 
   let lastKey = '';
   return {
     update(save: TravelSave | TicketSave | HelperPlaySave, active: boolean, blocked: boolean, otherActivity: boolean) {
-      const busy = travelBusy(save);
+      this.updateView({ busy: travelBusy(save), wallet: save.economy.coins, sites: MAP_SITES.map(site => ({
+        id: site.id, owned: siteOwned(save, site.id), closed: save.closedSites.includes(site.id),
+        status: sitePurchaseStatus(save, site.id), price: sitePrice(save, site.id), canTravel: true,
+      })) }, active, blocked, otherActivity);
+    },
+    updateView(input: MapUiView, active: boolean, blocked: boolean, otherActivity: boolean) {
+      const busy = input.busy;
       button.disabled = blocked || busy || otherActivity;
       button.title = busy ? t.busy : t.title;
       view.hidden = !active; dialog.classList.toggle('is-map', active);
@@ -37,19 +46,21 @@ export function createMapUi(root: HTMLElement, actions: { open(): void; buy(id: 
       dialog.querySelector('#activity-title')!.textContent = t.title;
       dialog.querySelector('#activity-hint')!.textContent = busy ? t.busy : t.hint;
       dialog.querySelector('#activity-close')!.textContent = t.close;
-      const key = `${save.economy.coins}:${save.world.owned.length}:${save.museum.owned.map(o => o.id).join()}:${save.closedSites.join()}:${save.placed.join()}:${blocked}:${busy}`;
+      const key = JSON.stringify([input, blocked]);
       if (key === lastKey) return; lastKey = key;
       view.querySelector<HTMLButtonElement>('[data-travel="hub"]')!.disabled = blocked || busy;
       for (const site of MAP_SITES) {
         const card = view.querySelector<HTMLElement>(`[data-map-site="${site.id}"]`)!;
-        const owned = siteOwned(save, site.id), status = sitePurchaseStatus(save, site.id);
-        card.querySelector('.map-status')!.textContent = owned ? save.closedSites.includes(site.id) ? t.exhausted : t.owned
-          : status === 'insufficient' ? `${t.insufficient}: ${sitePrice(save, site.id) - save.economy.coins}` : t[status];
+        const item = input.sites.find(s => s.id === site.id);
+        card.hidden = !item; if (!item) continue;
+        const { owned, status } = item;
+        card.querySelector('.map-status')!.textContent = owned ? item.closed ? t.exhausted : t.owned
+          : status === 'insufficient' ? `${t.insufficient}: ${item.price - input.wallet}` : t[status];
         const buy = card.querySelector<HTMLButtonElement>('[data-site-buy]')!;
         buy.hidden = owned || !site.playable; buy.disabled = blocked || status !== 'ready';
-        buy.textContent = `${t.buy} · ${sitePrice(save, site.id)}`;
+        buy.textContent = `${t.buy} · ${item.price}`;
         const travel = card.querySelector<HTMLButtonElement>('[data-travel]')!;
-        travel.hidden = !owned; travel.disabled = blocked || busy;
+        travel.hidden = !owned; travel.disabled = blocked || busy || !item.canTravel;
       }
     },
     updateCamp(save: TravelSave | TicketSave | HelperPlaySave) {

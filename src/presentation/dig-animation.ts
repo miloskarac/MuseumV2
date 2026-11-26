@@ -13,7 +13,8 @@ const ease = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * (3
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 // A planted stance, hip lean and bent two-segment arms share the gameplay clock.
-export function buildDigAnimation(scene: Scene, shape: Shapes, player: TransformNode,
+export type DigVisual = { id: string; elapsed: number; x: number; z: number; surfaceY: number; soilColor: string; impact: boolean };
+export function buildDigVisual(scene: Scene, shape: Shapes, player: TransformNode,
   body: TransformNode, torso: TransformNode, restingArms: Mesh[], materials: Record<'wood' | 'metal' | 'shirt' | 'skin' | 'soil', StandardMaterial>) {
   const rig = new TransformNode('dig-rig', scene);
   rig.parent = body;
@@ -41,20 +42,17 @@ export function buildDigAnimation(scene: Scene, shape: Shapes, player: Transform
     mesh.rotationQuaternion = axis.lengthSquared() > 1e-8
       ? Quaternion.RotationAxis(axis.normalize(), Math.acos(Math.max(-1, Math.min(1, direction.y)))) : Quaternion.Identity();
   }
-  let previous: DigSwing | null = null, surface = 0, startYaw = 0, turn = 0;
+  let previous: DigVisual | null = null, surface = 0, startYaw = 0, turn = 0;
   rig.setEnabled(false);
-  return (swing: DigSwing | null, state?: JourneyState) => {
+  return (swing: DigVisual | null) => {
     rig.setEnabled(!!swing);
     restingArms.forEach(mesh => mesh.setEnabled(!swing));
     torso.rotation.x = 0;
     if (!swing) { previous = null; return; }
-    const site = state ? activeSite(state) : SITE;
-    const cell = site.cells.find(cell => cell.id === swing.cellId)!;
-    const dx = cell.x - player.position.x, dz = cell.z - player.position.z;
-    if (!previous || previous.cellId !== swing.cellId || previous.elapsed >= swing.elapsed) {
-      surface = tileSurface(state?.dig[cell.id] ?? 0, site);
-      const layer = tileDepth(state?.dig[cell.id] ?? 0, site.grid.levels).level;
-      materials.soil.diffuseColor = Color3.FromHexString(DEPTH_COLORS[soilColorIndex(layer)]);
+    const dx = swing.x - player.position.x, dz = swing.z - player.position.z;
+    if (!previous || previous.id !== swing.id || previous.elapsed >= swing.elapsed) {
+      surface = swing.surfaceY;
+      materials.soil.diffuseColor = Color3.FromHexString(swing.soilColor);
       startYaw = body.rotation.y;
       const target = Math.hypot(dx, dz) < 0.05 ? startYaw : Math.atan2(dx, dz);
       turn = Math.atan2(Math.sin(target - startYaw), Math.cos(target - startYaw));
@@ -105,10 +103,23 @@ export function buildDigAnimation(scene: Scene, shape: Shapes, player: Transform
     });
     const impact = (phase - SHOVEL_CONTACT) / (1 - SHOVEL_CONTACT);
     clods.forEach((mesh, i) => {
-      mesh.setEnabled(impact >= 0 && impact < 1);
+      mesh.setEnabled(swing.impact && impact >= 0 && impact < 1);
       mesh.position.set(shovel.position.x + (i - 2) * 0.12 * impact, surface - player.position.y + 0.08 + Math.sin(impact * Math.PI) * 0.25,
         keyframes[2].z + (i % 2 ? 1 : -1) * impact * 0.14);
       mesh.rotation.set(impact * i, 0, impact);
     });
+  };
+}
+
+// Historical wrapper retains the same cell, cosmetic surface and animation clock.
+export function buildDigAnimation(scene: Scene, shape: Shapes, player: TransformNode,
+  body: TransformNode, torso: TransformNode, restingArms: Mesh[], materials: Record<'wood' | 'metal' | 'shirt' | 'skin' | 'soil', StandardMaterial>) {
+  const update = buildDigVisual(scene, shape, player, body, torso, restingArms, materials);
+  return (swing: DigSwing | null, state?: JourneyState) => {
+    if (!swing) return update(null);
+    const site = state ? activeSite(state) : SITE, cell = site.cells.find(c => c.id === swing.cellId)!;
+    const progress = state?.dig[cell.id] ?? 0;
+    update({ id: swing.cellId, elapsed: swing.elapsed, x: cell.x, z: cell.z,
+      surfaceY: tileSurface(progress, site), soilColor: DEPTH_COLORS[soilColorIndex(tileDepth(progress, site.grid.levels).level)], impact: true });
   };
 }

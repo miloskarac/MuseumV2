@@ -12,7 +12,7 @@ import type { TerrainHelperRuntime } from '../game/terrain-helper-simulation.ts'
 import { createTerrainVisitorRuntime, stepTerrainVisitorSimulation } from '../game/terrain-visitor-simulation.ts';
 import type { TerrainVisitorRuntime } from '../game/terrain-visitor-simulation.ts';
 import { terrainVisitorLayout, ROOM1_VISITOR_LAYOUT_V1 } from '../game/terrain-visitor-layout.ts';
-import { ROOM1_COMPLETION_V1, stepTerrainSiteCompletion } from '../game/terrain-site-completion.ts';
+import { terrainCampObstacles, stepTerrainSiteCompletion } from '../game/terrain-site-completion.ts';
 import type { TerrainCleanupPop } from '../game/terrain-site-completion.ts';
 import { resolveTerrainTravelSpawn } from '../game/terrain-travel.ts';
 import { movePlayer, isWalkable, ROOM_BOUNDS, WALK_SPEED } from '../game/navigation.ts';
@@ -36,7 +36,7 @@ export type TerrainRuntimeProposal = { family: TerrainNativeCommand['family']; r
 export function createTerrainRuntimeContext(save: TerrainGameSave) {
   const view = resolveTerrainRoom1(save)!;
   const movement = resolvePlayerTerrainMovement(save), museum = terrainVisitorLayout(view);
-  const obstacles = save.room === 'museum' ? museum.obstacles : ROOM1_COMPLETION_V1.campObstacles;
+  const obstacles = save.room === 'museum' ? museum.obstacles : terrainCampObstacles(save.activeSiteId);
   const bounds = save.room === 'museum' ? museum.bounds : ROOM_BOUNDS;
   return { view, movement, obstacles, bounds, phase: view.completionPhase() };
 }
@@ -117,7 +117,7 @@ export function stepTerrainRuntime(save: TerrainGameSave, previous: TerrainRunti
     runtime.player.moving = Math.hypot(position.x - oldPosition.x, position.z - oldPosition.z) > 0.0001;
   }
   if (input.direction.x || input.direction.z) runtime.player.direction = { ...input.direction };
-  const digInput = { position: { x: runtime.player.position.x, z: runtime.player.position.z }, direction: input.direction,
+  const digInput = { position: { ...runtime.player.position }, direction: input.direction,
     moving: runtime.player.moving, enabled: true };
   const intent = stepPlayerTerrainDigIntent(save, digInput, seconds, runtime.player.swing, session);
   runtime.player.swing = intent.swing;
@@ -133,16 +133,17 @@ export function stepTerrainRuntime(save: TerrainGameSave, previous: TerrainRunti
     if (step.transaction.kind !== 'unchanged') return { family: 'helper', result: step.transaction, runtime: freeze(runtime) };
   }
   if (save.room === 'museum') {
+    const horizontalPosition = { x: runtime.player.position.x, z: runtime.player.position.z };
     // Conservative broad phase only; the command owns exact segment/radius rules.
     const cash = ROOM1_VISITOR_LAYOUT_V1.cash;
     const reach = cash.pickupRadius + Math.hypot(runtime.player.position.x - oldPosition.x, runtime.player.position.z - oldPosition.z);
     if (save.pendingTicketRevenue > 0 && Math.hypot(oldPosition.x - cash.x, oldPosition.z - cash.z) <= reach) {
       const result = prepareNativeTerrainCommand(save, { family: 'visitor', command: { kind: 'collect-cash',
-        position: digInput.position, previous: { x: oldPosition.x, z: oldPosition.z } } }, session, 0);
+        position: horizontalPosition, previous: { x: oldPosition.x, z: oldPosition.z } } }, session, 0);
       if (isTerrainPrepared(result)) return { family: 'visitor', result, runtime: freeze(runtime) };
     }
     const step = stepTerrainVisitorSimulation(save, runtime.visitors,
-      { session, enabled: true, pending: false, player: digInput.position, seconds }, save.gameplayContract);
+      { session, enabled: true, pending: false, player: horizontalPosition, seconds }, save.gameplayContract);
     if (step.kind === 'rejected') return { family: 'visitor', result: step, runtime: previous };
     runtime.visitors = step.runtime;
     if (step.kind === 'prepared') return { family: 'visitor', result: step.transaction, runtime: freeze(runtime) };

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:qa": "vite --host 127.0.0.1 --port 5189 --strictPort",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.ts"

@@ -19,6 +19,13 @@ export const ROOM1_COMPLETION_V1 = freeze({ cleanupSeconds: 0.32, walkSpeed: 3.4
   entrances: { 'courtyard-dig': { x: -4.5, z: -0.45 }, 'eryops-dig': { x: 0, z: -1.45 } } as Record<string, Point>,
   campObstacles: [{ x: -4.5, z: 1.6 }, { x: 0, z: 0.6 }, { x: 4.5, z: -2.5 }].map(p => footprint({ ...p, width: 2.8, depth: 2.4 })) });
 
+// Each native camp renders only its own plot. The archived all-plots layout
+// above also includes a future plot, invisible in either current camp.
+export function terrainCampObstacles(siteId: string) {
+  const index = Object.keys(ROOM1_COMPLETION_V1.entrances).indexOf(siteId);
+  return index < 0 ? [] : [ROOM1_COMPLETION_V1.campObstacles[index]];
+}
+
 export type TerrainCleanupBlock = { block: TerrainBlockIdentity; expected: ColumnTerrainState };
 // Contract-order selection is deterministic even for sparse/historical uneven
 // columns. These terrain-only primitives also support explicit deeper contracts.
@@ -84,7 +91,7 @@ export function prepareTerrainSiteCompletion(value: unknown, command: TerrainCom
     return fail('exit-ineligible', 'command.position', 'Terrain must be exhausted and the exit position must be finite.');
   const exiting = command.kind === 'exit-pit', destination = exiting ? c.site.interaction : c.front;
   if (source.room !== (exiting ? 'excavation' : 'outdoors')
-    || (exiting ? !c.movement.walkable(command.position) : !isWalkable(command.position, 'outdoors', ROOM1_COMPLETION_V1.campObstacles, ROOM_BOUNDS))
+    || (exiting ? !c.movement.walkable(command.position) : !isWalkable(command.position, 'outdoors', terrainCampObstacles(c.site.id), ROOM_BOUNDS))
     || Math.hypot(command.position.x - destination.x, command.position.z - destination.z) > 0.001)
     return fail('exit-position', 'command.position', 'Reach the pit ladder exit first, then the camp front; closure cannot skip either durable room phase.');
   if (exiting) {
@@ -127,8 +134,8 @@ export function stepTerrainSiteCompletion(value: unknown, position: Point, secon
   const direction = distance ? { x: (target.x - position.x) / distance, z: (target.z - position.z) / distance } : { x: 0, z: 0 };
   const duration = Math.min(dt, distance / ROOM1_COMPLETION_V1.walkSpeed);
   const moved = inPit ? c.movement.step({ ...position, y: 0 }, direction, duration)?.position
-    : isWalkable(position, 'outdoors', ROOM1_COMPLETION_V1.campObstacles, ROOM_BOUNDS)
-      ? movePlayer(position, direction, duration, 'outdoors', ROOM1_COMPLETION_V1.campObstacles, ROOM_BOUNDS, ROOM1_COMPLETION_V1.walkSpeed) : null;
+    : isWalkable(position, 'outdoors', terrainCampObstacles(c.site.id), ROOM_BOUNDS)
+      ? movePlayer(position, direction, duration, 'outdoors', terrainCampObstacles(c.site.id), ROOM_BOUNDS, ROOM1_COMPLETION_V1.walkSpeed) : null;
   if (!moved) return { ...still, pop: null };
   const nextPosition = { x: moved.x, z: moved.z }, next = { ...still, position: nextPosition, direction, pop: null };
   if (Math.hypot(nextPosition.x - target.x, nextPosition.z - target.z) > 0.001 || inPit && target === ladder) return freeze(next);

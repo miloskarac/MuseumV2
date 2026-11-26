@@ -6,12 +6,13 @@ import type { TerrainGameSave } from '../persistence/terrain-save.ts';
 import { activeTerrainLayer, exposedTerrainBlock, resolveTerrainColumn, applyTerrainDamage } from './terrain.ts';
 import type { TerrainBlockIdentity, ColumnTerrainState, TerrainDamageResult } from './terrain.ts';
 import type { Point } from './navigation.ts';
+import { TERRAIN_SETTLING_V1 } from './terrain-movement.ts';
 
 // Frozen current PC contract: cadence upgrade never increases contact power.
 export const PLAYER_DIG_V1 = Object.freeze({ seconds: 1, contact: 0.72, maxStep: 0.05,
   damage: 1, horizontalReach: TERRAIN_SUPPORT_V1.horizontalReach, verticalScale: TERRAIN_SUPPORT_V1.verticalScale,
   verticalEpsilon: TERRAIN_SUPPORT_V1.verticalEpsilon, radius: TERRAIN_SUPPORT_V1.radius });
-export type PlayerDigInput = { position: Point; moving: boolean; direction: Point; enabled: boolean };
+export type PlayerDigInput = { position: Point & { y?: number }; moving: boolean; direction: Point; enabled: boolean };
 export type PlayerDigTarget = Readonly<{ session: string; block: TerrainBlockIdentity; expected: ColumnTerrainState }>;
 export type PlayerTerrainSwing = Readonly<{ target: PlayerDigTarget; elapsed: number; contacted: boolean }>;
 export type PlayerDigContact = { kind: 'applied'; target: PlayerDigTarget; before: ColumnTerrainState } & TerrainDamageResult
@@ -27,7 +28,9 @@ function context(value: unknown) {
     && view.siteAccess(site.id).owned && (!site.requires || save.closedSites.includes(site.requires))
     && !save.closedSites.includes(site.id) && !view.allRecovered(site.id);
   return { view, site, terrain, surface: geometry.surfaceHeight, ground: geometry.groundHeight,
-    horizontal: geometry.horizontalDistance, reach: geometry.withinReach, active };
+    horizontal: geometry.horizontalDistance, reach: geometry.withinPlayerReach,
+    contactReach: (id: string, p: PlayerDigInput['position']) => geometry.withinPlayerReach(id, p)
+      && (p.y === undefined || geometry.withinPlayerReach(id, p, p.y - TERRAIN_SETTLING_V1.footOffset)), active };
 }
 
 // Movement/support queries deliberately have no active-layer or digging gate.
@@ -39,7 +42,7 @@ export function playerTerrainGeometry(value: unknown) {
 function select(c: NonNullable<ReturnType<typeof context>>, input: PlayerDigInput, session: string): PlayerDigTarget | null {
   if (!stationary(input) || !c.active || !session) return null;
   const layer = activeTerrainLayer(c.terrain);
-  const cells = c.site.cells.filter(cell => exposedTerrainBlock(c.terrain, cell.id)?.layer === layer && c.reach(cell.id, input.position))
+  const cells = c.site.cells.filter(cell => exposedTerrainBlock(c.terrain, cell.id)?.layer === layer && c.contactReach(cell.id, input.position))
     .sort((a, b) => c.horizontal(a.id, input.position) - c.horizontal(b.id, input.position)
       || Math.hypot(input.position.x - a.x, input.position.z - a.z) - Math.hypot(input.position.x - b.x, input.position.z - b.z));
   const cell = cells[0];
@@ -55,7 +58,7 @@ function contact(c: NonNullable<ReturnType<typeof context>>, input: PlayerDigInp
   if (!target?.block || !target.expected || target.block.siteId !== c.site.id || target.block.contractRevision !== c.terrain.contract.revision
     || !c.site.cells.some(cell => cell.id === target.block.columnId)) return { kind: 'rejected', reason: 'invalid-target' };
   if (!session || target.session !== session) return { kind: 'rejected', reason: 'stale-session' };
-  if (!c.reach(target.block.columnId, input.position)) return { kind: 'rejected', reason: 'out-of-reach' };
+  if (!c.contactReach(target.block.columnId, input.position)) return { kind: 'rejected', reason: 'out-of-reach' };
   // The existing authority alone decides block existence, exact layer, global
   // layer lock, expected progress, accepted damage and one-block/no-spill change.
   const result = applyTerrainDamage(c.terrain, { target: target.block, expected: target.expected, damage: PLAYER_DIG_V1.damage });
